@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Download } from 'lucide-react';
 import { analyticsApi, appsApi, clearApiCache, decksApi } from '../api/client';
 import type { AnalyticsSummaryResponse, ClientApp, Deck, MonitoringResponse } from '../api/types';
@@ -15,6 +15,8 @@ export function AnalyticsPage() {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [selectedDeckId, setSelectedDeckId] = useState('');
   const [externalUserId, setExternalUserId] = useState('');
+  const [studentOptions, setStudentOptions] = useState<{ id: string; label: string }[]>([]);
+  const latestReq = useRef(0);
 
   const [summary, setSummary] = useState<AnalyticsSummaryResponse | null>(null);
   const [monitoring, setMonitoring] = useState<MonitoringResponse | null>(null);
@@ -33,6 +35,7 @@ export function AnalyticsPage() {
   }, []);
 
   async function loadAll(appId = selectedAppId, deckId = selectedDeckId, userId = externalUserId) {
+    const reqId = ++latestReq.current;
     setLoading(true);
     setError(null);
     try {
@@ -50,12 +53,24 @@ export function AnalyticsPage() {
           limit: 50,
         }),
       ]);
+      if (reqId !== latestReq.current) return;
       setSummary(sumRes);
       setMonitoring(monRes);
+      if (!userId) {
+        setStudentOptions(
+          monRes.users.map((u) => ({ id: u.externalUserId, label: u.displayName || u.externalUserId })),
+        );
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat data analitik');
+      if (reqId !== latestReq.current) return;
+      if (userId) {
+        setExternalUserId('');
+        setError('Siswa tidak ditemukan pada aplikasi ini, filter siswa direset.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Gagal memuat data analitik');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === latestReq.current) setLoading(false);
     }
   }
 
@@ -141,6 +156,7 @@ export function AnalyticsPage() {
             onChange={(e) => {
               setSelectedAppId(e.target.value);
               setSelectedDeckId('');
+              setExternalUserId('');
             }}
             className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
           >
@@ -165,13 +181,18 @@ export function AnalyticsPage() {
             ))}
           </select>
 
-          <input
-            type="text"
+          <select
             value={externalUserId}
             onChange={(e) => setExternalUserId(e.target.value)}
-            placeholder="Filter ID Siswa (mis. siswa_01)"
-            className="px-3 py-2 rounded-lg border border-slate-300 w-48"
-          />
+            className="px-3 py-2 rounded-lg border border-slate-300 bg-white"
+          >
+            <option value="">Semua Siswa</option>
+            {studentOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                Siswa: {s.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex gap-1 bg-slate-100 p-1 rounded-lg text-xs">
