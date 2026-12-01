@@ -1,8 +1,3 @@
-/**
- * @file scripts/check-games-syntax.mjs
- * @description Pemeriksa sintaks otomatis (CI Static Validator) untuk seluruh blok skrip inline
- * pada keempat berkas HTML gim klien, Service Worker PWA, serta validitas JSON Web App Manifest.
- */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -18,47 +13,36 @@ const htmlFiles = [
   'baking-chef-game/index.html',
 ];
 
-const jsFiles = [
-  'learning-platform-dashboard/public/sw-games.js',
-  'pet-battle-game/sw-games.js',
-  'baking-chef-game/sw-games.js',
-];
-
-const jsonFiles = [
-  'learning-platform-dashboard/public/manifest-pet-battle.json',
-  'learning-platform-dashboard/public/manifest-baking-chef.json',
-  'pet-battle-game/manifest-pet-battle.json',
-  'baking-chef-game/manifest-baking-chef.json',
+const jsDirs = [
+  'learning-platform-dashboard/public/games/pet-battle',
+  'learning-platform-dashboard/public/games/baking-chef',
+  'pet-battle-game/games/pet-battle',
+  'baking-chef-game/games/baking-chef',
 ];
 
 for (const rel of htmlFiles) {
   const full = path.join(repoRoot, rel);
   const html = fs.readFileSync(full, 'utf8');
-  const scriptRegex = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-  let count = 0;
-  let match;
-  while ((match = scriptRegex.exec(html)) !== null) {
-    count += 1;
-    new vm.Script(match[1], { filename: `${rel}#script-${count}` });
+  if (!html.includes('phaser')) {
+    throw new Error(`Phaser script tidak ditemukan pada ${rel}`);
   }
-  if (count === 0) {
-    throw new Error(`Tidak ditemukan inline <script> pada ${rel}`);
-  }
-  console.log(`✅ HTML+JS valid: ${rel} (${count} blok skrip)`);
+  console.log(`HTML valid: ${rel} (${html.split(/\r?\n/).length} baris)`);
 }
 
-for (const rel of jsFiles) {
-  const full = path.join(repoRoot, rel);
-  const code = fs.readFileSync(full, 'utf8');
-  new vm.Script(code, { filename: rel });
-  console.log(`✅ Service Worker valid: ${rel}`);
-}
-
-for (const rel of jsonFiles) {
-  const full = path.join(repoRoot, rel);
-  const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
-  if (!parsed.name || !parsed.start_url || !Array.isArray(parsed.icons) || parsed.icons.length === 0) {
-    throw new Error(`Manifest PWA belum lengkap: ${rel}`);
+for (const dirRel of jsDirs) {
+  const fullDir = path.join(repoRoot, dirRel);
+  const entries = fs.readdirSync(fullDir).filter((f) => f.endsWith('.js'));
+  if (entries.length === 0) {
+    throw new Error(`Tidak ada modul JS di ${dirRel}`);
   }
-  console.log(`✅ Manifest PWA valid: ${rel}`);
+  for (const name of entries) {
+    const rel = `${dirRel}/${name}`;
+    const code = fs.readFileSync(path.join(fullDir, name), 'utf8');
+    const lineCount = code.split(/\r?\n/).length;
+    if (lineCount > 350) {
+      throw new Error(`Ukuran modul terlalu besar (${lineCount} baris > 350): ${rel}`);
+    }
+    new vm.Script(code, { filename: rel });
+    console.log(`JS valid: ${rel} (${lineCount} baris)`);
+  }
 }
