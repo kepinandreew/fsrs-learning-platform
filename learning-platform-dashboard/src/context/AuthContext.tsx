@@ -2,9 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { authApi, getStoredToken, setStoredToken } from '../api/client';
 import type { DeveloperProfile } from '../api/types';
 
-// =============================================================================
 // AuthContext — Mengelola sesi login JWT Developer di seluruh halaman Dashboard
-// =============================================================================
 
 interface AuthContextValue {
   developer: DeveloperProfile | null;

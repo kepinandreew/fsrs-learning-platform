@@ -1,6 +1,4 @@
-// =============================================================================
 // Definisi Tipe Data Frontend Developer Dashboard (sinkron dengan kontrak REST API Backend)
-// =============================================================================
 
 export interface DeveloperProfile {
   id: string;

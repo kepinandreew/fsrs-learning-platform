@@ -1,8 +1,3 @@
-/**
- * @file api/client.ts
- * @description Klien HTTP terpusat untuk Developer Dashboard dengan penyisipan otomatis token JWT,
- * deduplikasi serta cache GET berdurasi singkat (30 detik), dan pemetaan penuh ke endpoint REST API.
- */
 import type {
   AiGenerateResponse,
   AiStatus,
@@ -28,10 +23,8 @@ import type {
   ShiftDueResponse,
 } from './types';
 
-// =============================================================================
 // HTTP Client REST API untuk Developer Dashboard
 // Otomatis menyisipkan header Authorization: Bearer <JWT> dan memparsing JSON.
-// =============================================================================
 
 const DEFAULT_CLOUD_API = 'https://fsrs-learning-platform.vercel.app';
 const rawEnvBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
@@ -132,9 +125,7 @@ async function rawRequest<T>(
   return { data: body.data, meta: body.meta };
 }
 
-// =============================================================================
 // 1. Modul Auth Developer (/api/auth/developer/...)
-// =============================================================================
 
 export const authApi = {
   async login(email: string, password: string): Promise<AuthResponse> {
@@ -159,9 +150,7 @@ export const authApi = {
   },
 };
 
-// =============================================================================
 // 2. Modul Manajemen Aplikasi & API Key (/api/apps)
-// =============================================================================
 
 export const appsApi = {
   async list(): Promise<ClientApp[]> {
@@ -219,9 +208,7 @@ export const appsApi = {
   },
 };
 
-// =============================================================================
 // 3. Modul Manajemen Deck Materi (/api/dashboard/decks)
-// =============================================================================
 
 export const decksApi = {
   async list(appId?: string, includeInactive?: boolean): Promise<Deck[]> {
@@ -276,9 +263,7 @@ export const decksApi = {
   },
 };
 
-// =============================================================================
 // 4. Modul Manajemen Bank Soal (/api/dashboard/items)
-// =============================================================================
 
 export const itemsApi = {
   async list(params: {
@@ -366,9 +351,7 @@ export const itemsApi = {
   },
 };
 
-// =============================================================================
 // 5. Modul AI Content Generator (/api/dashboard/ai)
-// =============================================================================
 
 export const aiApi = {
   async status(): Promise<AiStatus> {
@@ -433,9 +416,7 @@ export const aiApi = {
   },
 };
 
-// =============================================================================
 // 6. Modul Monitoring & Learning Analytics (/api/dashboard/analytics)
-// =============================================================================
 
 export const analyticsApi = {
   async summary(params: {

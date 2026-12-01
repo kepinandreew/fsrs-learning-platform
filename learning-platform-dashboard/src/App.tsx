@@ -8,9 +8,7 @@ import { AppsPage } from './pages/AppsPage';
 import { LoginPage } from './pages/LoginPage';
 import { QuestionBankPage } from './pages/QuestionBankPage';
 
-// =============================================================================
 // Komponen Proteksi Route — Hanya mengizinkan developer yang sudah login JWT
-// =============================================================================
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { developer, loading } = useAuth();
