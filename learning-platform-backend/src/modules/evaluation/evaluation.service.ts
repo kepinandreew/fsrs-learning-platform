@@ -10,11 +10,7 @@ import { computeQuizScore } from './scoring';
 // Info aplikasi client hasil apiKeyAuth.
 type ClientApp = NonNullable<Express.Request['clientApp']>;
 
-// =============================================================================
-// Helper
-// =============================================================================
-
-// Peta rating dari API (string enum Prisma) ke nilai numerik FSRS Engine.
+// Peta rating dari API ke nilai numerik FSRS Engine.
 const GRADE: Record<Rating, Grade> = {
   [Rating.AGAIN]: Grade.Again,
   [Rating.HARD]: Grade.Hard,
@@ -118,36 +114,35 @@ async function findDuplicateReview(userId: string, clientEventId: string) {
   return card ? formatReview(card, log, true) : null;
 }
 
-// =============================================================================
-// POST /api/evaluation/review
-// =============================================================================
-
 export async function reviewCard(app: ClientApp, input: ReviewInput) {
   const user = await ensureUser(app.id, input.externalUserId, input.displayName);
 
-  // Idempotensi: jika event yang sama sudah diproses, kembalikan hasil lama tanpa menghitung ulang.
   if (input.clientEventId) {
     const dup = await findDuplicateReview(user.id, input.clientEventId);
     if (dup) return dup;
   }
 
-  // Item harus berupa flashcard aktif milik aplikasi klien ini; penjadwalan FSRS dikhususkan bagi flashcard.
   const item = await prisma.learningItem.findFirst({
     where: { id: input.itemId, appId: app.id, isActive: true, deck: { isActive: true } },
   });
   if (!item) throw ApiError.notFound('Item tidak ditemukan');
   if (item.type !== ItemType.FLASHCARD) throw ApiError.badRequest('Review FSRS hanya untuk flashcard');
 
-  // State kartu saat ini (atau kartu baru jika belum pernah direview).
   const existing = await prisma.cardState.findUnique({ where: { userId_itemId: { userId: user.id, itemId: item.id } } });
   const now = new Date();
   const card = existing ? rowToCard(existing) : createEmptyCard(now);
 
-  // Kalkulasi interval jadwal FSRS-5 murni didasarkan pada rating ingatan subjektif (AGAIN, HARD, GOOD, EASY)
-  // tanpa mencampurkan skor kuis pilihan ganda ke dalam parameter stabilitas maupun kesulitan kartu.
+  // Dynamic FSRS Adjustment: sesuaikan stabilitas sementara berdasarkan responseTimeMs dan akurasi kuis terkait.
+  const quizAccuracy =
+    input.quizAccuracy !== undefined
+      ? input.quizAccuracy
+      : await deriveQuizAccuracy(user.id, item.id);
+  const signals = {
+    responseTimeMs: input.responseTimeMs,
+    quizAccuracy: quizAccuracy ?? undefined,
+  };
   const engine = await buildEngine(app.id, app.requestRetention);
-  const { card: next, log } = engine.review(card, GRADE[input.rating], now);
-  const quizAccuracy = input.quizAccuracy ?? null;
+  const { card: next, log } = engine.review(card, GRADE[input.rating], now, signals);
 
   // Data CardState baru.
   const cardData = {
@@ -218,11 +213,7 @@ export async function reviewCard(app: ClientApp, input: ReviewInput) {
   }
 }
 
-// =============================================================================
-// POST /api/evaluation/quiz
-// =============================================================================
-
-// Bentuk respons kuis (dipakai juga untuk hasil duplikat).
+// Bentuk respons kuis pilihan ganda.
 function formatQuiz(
   attempt: { isCorrect: boolean; score: number; responseTimeMs: number | null; selectedIndex: number | null },
   item: { correctIndex: number | null; explanation: string | null; sourceFlashcardId: string | null },
@@ -310,10 +301,6 @@ export async function answerQuiz(app: ClientApp, input: QuizInput) {
     throw err;
   }
 }
-
-// =============================================================================
-// GET /api/evaluation/due
-// =============================================================================
 
 export async function getDueQueue(app: ClientApp, q: DueQuery) {
   const now = new Date();
@@ -434,10 +421,6 @@ export async function getDueQueue(app: ClientApp, q: DueQuery) {
     serverTime: now.toISOString(),
   };
 }
-
-// =============================================================================
-// GET /api/evaluation/preview & GET /api/review/preview
-// =============================================================================
 
 export async function previewReview(app: ClientApp, q: PreviewQuery) {
   const item = await prisma.learningItem.findFirst({

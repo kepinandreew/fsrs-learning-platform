@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { FSRS, Grade, createEmptyCard } from '../../src/fsrs';
 import { computeQuizScore } from '../../src/modules/evaluation/scoring';
 import { reviewSchema, quizSchema } from '../../src/modules/evaluation/evaluation.schema';
 import { putProgressSchema } from '../../src/modules/progress/progress.schema';
 import { computeStreak, dayIndex } from '../../src/utils/streak';
 
-// Tes fungsi murni & validasi skema modul evaluation/progress (tanpa database).
 const uuid = '11111111-1111-4111-8111-111111111111';
+
+describe('Dynamic FSRS Adjustment signals pada FSRS.review', () => {
+  it('memberi penalti kesulitan sementara dan memperkecil stabilitas saat respons lambat / akurasi rendah', () => {
+    const engine = new FSRS({ requestRetention: 0.9 });
+    const now = new Date('2026-03-01T00:00:00Z');
+    const base = createEmptyCard(now);
+    const fastGood = engine.review(base, Grade.Good, now, { responseTimeMs: 2000, quizAccuracy: 1.0 });
+    const slowLowAccGood = engine.review(base, Grade.Good, now, { responseTimeMs: 18000, quizAccuracy: 0.2 });
+
+    expect(slowLowAccGood.log.difficultyPenalty).toBeGreaterThan(0);
+    expect(slowLowAccGood.card.stability).toBeLessThan(fastGood.card.stability);
+  });
+});
 
 describe('computeQuizScore', () => {
   it('salah = 0; benar instan = 150; benar tepat di batas = 100', () => {

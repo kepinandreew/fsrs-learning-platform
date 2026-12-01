@@ -1,10 +1,3 @@
-/**
- * @file docs/openapi.ts
- * @description Spesifikasi kontrak REST API berstandar OpenAPI 3.0.3 beserta antarmuka dokumentasi
- * interaktif mandiri (`/api/docs` & `/api/openapi.json`) untuk pengujian langsung endpoint
- * Developer Dashboard (Bearer JWT) maupun Aplikasi Klien (X-API-Key).
- */
-
 export function buildOpenApiSpec(baseUrl: string) {
   return {
     openapi: '3.0.3',

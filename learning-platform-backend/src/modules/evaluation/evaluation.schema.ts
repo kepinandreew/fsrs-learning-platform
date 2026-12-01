@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-// =============================================================================
 // Skema validasi modul evaluation (dipanggil aplikasi client lewat API Key)
-// =============================================================================
 
 // Identitas end-user di sisi aplikasi client. User dibuat otomatis saat pertama kali muncul.
 const externalUserId = z.string().trim().min(1).max(100);

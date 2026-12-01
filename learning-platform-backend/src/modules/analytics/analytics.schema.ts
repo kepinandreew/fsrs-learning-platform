@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-// =============================================================================
 // Skema validasi modul analytics (Developer Dashboard, JWT)
-// =============================================================================
 
 export const analyticsQuerySchema = z.object({
   // Opsional: filter aplikasi client tertentu (isolasi multi-tenant).

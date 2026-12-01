@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { checkChoices } from '../items/items.schema';
 
-// =============================================================================
 // Skema validasi modul AI Generator (Developer Dashboard, JWT)
-// =============================================================================
 
 // Helper konversi boolean untuk berjaga-jaga jika dikirim via form-data ('true'/'false') maupun JSON.
 const boolish = (def: boolean) =>

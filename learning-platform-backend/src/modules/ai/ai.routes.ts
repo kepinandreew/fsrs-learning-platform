@@ -8,9 +8,7 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { commitSchema, generateSchema, verifyDeckSchema } from './ai.schema';
 import * as service from './ai.service';
 
-// =============================================================================
 // Route AI Generator untuk Developer Dashboard (dimount di /api/dashboard/ai)
-// =============================================================================
 
 const router = Router();
 

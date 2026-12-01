@@ -1,8 +1,3 @@
-/**
- * @file modules/analytics/analytics.service.ts
- * @description Layanan agregasi data analitik pembelajaran per aplikasi/deck/siswa, pemantauan
- * status kartu FSRS-5 secara langsung, simulasi kurva pelupaan, serta ekspor laporan evaluasi CSV.
- */
 import { CardStateType, ItemType, Rating } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { FSRS, Grade, State, createEmptyCard, retrievability, type Card } from '../../fsrs';
@@ -21,9 +16,7 @@ import {
   type ReviewTally,
 } from './analytics.calc';
 
-// =============================================================================
 // Pemuatan data (DB) -> diteruskan ke fungsi kalkulasi murni di analytics.calc.ts
-// =============================================================================
 
 // Konteks analitik: deck milik developer (atau gabungan seluruh deck aktif), (opsional) satu user, dan daftar flashcard aktif.
 async function loadScope(developerId: string, q: AnalyticsQuery) {
@@ -110,9 +103,7 @@ const metaOf = (scope: Scope, now: Date) => ({
   generatedAt: now.toISOString(),
 });
 
-// =============================================================================
 // Metrik 1 - Retention State
-// =============================================================================
 
 export async function getRetention(developerId: string, q: AnalyticsQuery) {
   const scope = await loadScope(developerId, q);
@@ -121,9 +112,7 @@ export async function getRetention(developerId: string, q: AnalyticsQuery) {
   return { meta: metaOf(scope, now), ...rest, perUser: await labelUsers(perUser) };
 }
 
-// =============================================================================
 // Metrik 2 - Mastery Prediction
-// =============================================================================
 
 export async function getMastery(developerId: string, q: AnalyticsQuery) {
   const scope = await loadScope(developerId, q);
@@ -132,9 +121,7 @@ export async function getMastery(developerId: string, q: AnalyticsQuery) {
   return { meta: metaOf(scope, now), ...rest, perUser: await labelUsers(perUser) };
 }
 
-// =============================================================================
 // Metrik 3 - Difficult Topics
-// =============================================================================
 
 // Hitung tally review (Again/Hard/total) per flashcard lewat agregasi di database.
 async function loadReviewTallies(scope: Scope): Promise<Map<string, ReviewTally>> {
@@ -195,9 +182,7 @@ export async function getDifficultTopics(developerId: string, q: AnalyticsQuery)
   return { meta: metaOf(scope, now), cards: result.cards, tags: result.tags };
 }
 
-// =============================================================================
 // Metrik 4 - Completion Time Estimation
-// =============================================================================
 
 export async function getCompletionTime(developerId: string, q: AnalyticsQuery) {
   const scope = await loadScope(developerId, q);
@@ -206,9 +191,7 @@ export async function getCompletionTime(developerId: string, q: AnalyticsQuery) 
   return { meta: metaOf(scope, now), ...rest, perUser: await labelUsers(perUser) };
 }
 
-// =============================================================================
 // Ringkasan: keempat metrik sekaligus (untuk halaman Monitoring & Learning Analytics)
-// =============================================================================
 
 export async function getSummary(developerId: string, q: AnalyticsQuery) {
   const scope = await loadScope(developerId, q);
@@ -254,10 +237,8 @@ export async function getSummary(developerId: string, q: AnalyticsQuery) {
   };
 }
 
-// =============================================================================
 // Monitoring Terpadu (Proposal Tujuan #4 & Bagian IV.3.A):
 // Data Pengguna, Ringkasan Progres Belajar, Status Memori FSRS, & Riwayat Aktivitas
-// =============================================================================
 
 const monitorEngine = new FSRS();
 
@@ -666,9 +647,7 @@ export async function getMonitoring(developerId: string, q: MonitoringQuery) {
   };
 }
 
-// =============================================================================
 // Simulator Interaktif FSRS Engine (Rencana Uji Coba #2 Proposal TA Rev 3)
-// =============================================================================
 
 const SIM_GRADE: Record<'AGAIN' | 'HARD' | 'GOOD' | 'EASY', Grade> = {
   AGAIN: Grade.Again,
@@ -838,11 +817,9 @@ export function simulateFsrs(input: FsrsSimulateInput) {
   };
 }
 
-// =============================================================================
 // Simulasi Pergeseran Hari / Time-Travel Jadwal Jatuh Tempo (Demo Sidang TA)
 // Menggeser `due` dan `lastReview` mundur (-days) untuk memajukan hari (+days),
 // atau menggeser maju (+days) saat dikembalikan (-days) tanpa kehilangan data.
-// =============================================================================
 
 export async function shiftDueDates(developerId: string, input: ShiftDueInput) {
   const scope = await loadScope(developerId, {
@@ -888,9 +865,7 @@ export async function shiftDueDates(developerId: string, input: ShiftDueInput) {
   };
 }
 
-// =============================================================================
 // Hapus akun siswa uji coba (Developer Dashboard) - cascade ke progres, CardState, ReviewLog, QuizAttempt.
-// =============================================================================
 
 export async function deleteStudent(developerId: string, appId: string, externalUserId: string) {
   await getOwnedApp(developerId, appId);
@@ -902,9 +877,7 @@ export async function deleteStudent(developerId: string, appId: string, external
   await prisma.user.delete({ where: { id: user.id } });
 }
 
-// =============================================================================
 // Export CSV Laporan Evaluasi Pembelajaran (UTF-8 BOM, Kompatibel Microsoft Excel)
-// =============================================================================
 
 function csvCell(val: unknown): string {
   if (val === null || val === undefined) return '';

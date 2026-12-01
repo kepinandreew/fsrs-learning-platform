@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-// =============================================================================
 // Skema validasi modul items (Flashcard & Multiple Choice)
-// =============================================================================
 
 // URL media hanya boleh http(s) agar tidak ada skema berbahaya (javascript:, data:, dll).
 const mediaUrl = z

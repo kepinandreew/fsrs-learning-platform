@@ -1,9 +1,3 @@
-/**
- * @file modules/assets/illustrations.ts
- * @description Generator ilustrasi kartu kosakata berbasis SVG vektor murni (tanpa ketergantungan font/emoji OS)
- * untuk disajikan melalui `GET /api/assets/illustration/:slug` pada kartu Flashcard dan Kuis gim edukasi.
- */
-
 interface IllustrationSpec {
   bgFrom: string;
   bgTo: string;

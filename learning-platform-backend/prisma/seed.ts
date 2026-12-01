@@ -5,12 +5,10 @@ import { env } from '../src/config/env';
 import { API_KEY_PREFIX, hashApiKey } from '../src/utils/apiKey';
 import { sha256 } from '../src/utils/hash';
 
-// =============================================================================
 // Database Seeder (prisma/seed.ts)
 // Mengisi data contoh: 1 Developer (+ JWT), 1 App (+ API Key), serta Deck materi
 // utama "English Food & Baking Vocabulary" untuk game Baking Chef beserta
 // pasangan Flashcard dan Multiple Choice yang terikat via sourceFlashcardId.
-// =============================================================================
 
 const prisma = new PrismaClient();
 
@@ -48,9 +46,7 @@ interface SeedVocabItem {
   explanation: string;
 }
 
-// =============================================================================
 // DECK 1 (UTAMA UNTUK GAME "BAKING CHEF"): ENGLISH FOOD & BAKING VOCABULARY
-// =============================================================================
 const SEED_BAKING_DECK = {
   id: '00000000-0000-4000-8000-000000000005',
   title: 'English Food & Baking Vocabulary',
@@ -217,9 +213,7 @@ const BAKING_ITEMS: SeedVocabItem[] = [
   },
 ];
 
-// =============================================================================
 // DECK 2 & 3 (TAMBAHAN CONTOH MULTIDECK DI DASHBOARD)
-// =============================================================================
 const SEED_DECK = {
   id: '00000000-0000-4000-8000-000000000003',
   title: 'Kosakata Bahasa Inggris SD',

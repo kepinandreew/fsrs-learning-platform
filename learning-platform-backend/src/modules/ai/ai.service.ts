@@ -1,9 +1,3 @@
-/**
- * @file modules/ai/ai.service.ts
- * @description Layanan orkestrasi AI Content Generator & 2nd-Pass Content Verifier menggunakan Google Gemini.
- * Mengekstrak teks/PDF menjadi draf Flashcard dan Pilihan Ganda, memvalidasi kualitas bahasa & kunci jawaban,
- * serta menyimpan draf yang disetujui pengajar ke dalam Bank Materi.
- */
 import { ItemType } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
@@ -39,12 +33,10 @@ import {
 } from './ai.prompts';
 import type { CommitInput, GenerateInput, VerifyDeckInput } from './ai.schema';
 
-// =============================================================================
 // Orkestrasi Layanan AI Generator & AI Content Verifier
 // Alur: teks materi / dokumen -> (Gemini Tahap 1) Flashcards -> (Gemini Tahap 2) Multiple Choice
 //       -> (Gemini Tahap 3) Verifikasi Ejaan, Bahasa, & Kunci Jawaban
 //       -> Simpan ke DB via bulkCreateItems dengan pengikatan otomatis sourceFlashcardId.
-// =============================================================================
 
 // Batas ukuran dokumen unggahan (10 MB) dan tipe MIME yang diizinkan.
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -105,9 +97,7 @@ export interface Draft {
   model: string;
 }
 
-// =============================================================================
 // 1. Generate Draft dari Gemini (Flashcards + Multiple Choice + AI Verifier)
-// =============================================================================
 
 export async function generateDraft(developerId: string, input: GenerateInput, file?: UploadedDoc): Promise<Draft> {
   // Pastikan deck benar-benar milik developer & ambil konteks judul/deskripsi deck agar bahasa selalu akurat.
@@ -239,9 +229,7 @@ export async function generateDraft(developerId: string, input: GenerateInput, f
   };
 }
 
-// =============================================================================
 // 2. Simpan ke Database menggunakan fungsi bulkCreateItems yang sudah ada
-// =============================================================================
 
 export async function commitDraft(developerId: string, input: CommitInput) {
   // Langkah A: Siapkan payload CreateItemInput untuk seluruh Flashcard.
@@ -296,9 +284,7 @@ export async function commitDraft(developerId: string, input: CommitInput) {
   };
 }
 
-// =============================================================================
 // 3. Generate & Langsung Simpan (Alur Satu Langkah untuk POST /generate)
-// =============================================================================
 
 export async function generateAndSave(developerId: string, input: GenerateInput, file?: UploadedDoc) {
   // Panggil Gemini untuk mengekstrak flashcard, menyusun soal MC, dan memverifikasi kebenarannya.
@@ -342,9 +328,7 @@ export async function generateAndSave(developerId: string, input: GenerateInput,
   };
 }
 
-// =============================================================================
 // 4. Audit & Perbaiki Deck Bank Soal Eksisting dengan AI (POST /verify-deck)
-// =============================================================================
 
 export interface VerifiedItemChange {
   itemId: string;

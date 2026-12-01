@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-// =============================================================================
 // Skema validasi modul progress (dipanggil aplikasi client lewat API Key)
-// =============================================================================
 
 const externalUserId = z.string().trim().min(1).max(100);
 

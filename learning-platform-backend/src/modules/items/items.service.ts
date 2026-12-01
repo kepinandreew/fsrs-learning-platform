@@ -11,9 +11,7 @@ import {
   type UpdateItemInput,
 } from './items.schema';
 
-// =============================================================================
 // Helper
-// =============================================================================
 
 // Hash konten: berubah hanya jika isi/media berubah. Dipakai untuk menaikkan contentVersion.
 function computeContentHash(i: {
@@ -43,9 +41,7 @@ async function assertSourceFlashcard(sourceFlashcardId: string, deckId: string) 
 // Pilihan jawaban disimpan sebagai JSON; baca kembali sebagai array string.
 const choicesOf = (item: LearningItem): string[] => (Array.isArray(item.choices) ? (item.choices as string[]) : []);
 
-// =============================================================================
 // Dashboard (developer) - CRUD bank soal
-// =============================================================================
 
 // Bangun data Prisma dari input create (tanpa appId/deckId).
 function buildCreateData(input: CreateItemInput, appId: string): Prisma.LearningItemUncheckedCreateInput {
@@ -194,9 +190,7 @@ export async function deactivateItem(developerId: string, id: string) {
   await prisma.learningItem.update({ where: { id: item.id }, data: { isActive: false } });
 }
 
-// =============================================================================
 // Client (API Key) - GET /api/items
-// =============================================================================
 
 // Bentuk item untuk client. PENTING: correctIndex & explanation SENGAJA disembunyikan,
 // karena pencocokan jawaban dilakukan server (/api/evaluation) agar kunci tidak bocor ke client.

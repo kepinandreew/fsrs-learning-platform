@@ -1,11 +1,9 @@
 import { randomInt } from 'crypto';
 import { z } from 'zod';
 
-// =============================================================================
 // Logika murni AI Generator: validasi & pembersihan keluaran LLM, serta penyusunan soal MC.
 // Keluaran LLM TIDAK dipercaya: semuanya divalidasi ulang dan dinormalisasi di sini.
 // Modul ini tidak memanggil jaringan/DB sehingga mudah diuji.
-// =============================================================================
 
 // ---- Bentuk mentah keluaran Gemini (sesudah JSON.parse) ----
 

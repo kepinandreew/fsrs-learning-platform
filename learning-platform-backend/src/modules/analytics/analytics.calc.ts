@@ -1,11 +1,5 @@
 import { DEFAULT_WEIGHTS, FACTOR, retrievability } from '../../fsrs';
 
-/**
- * @file modules/analytics/analytics.calc.ts
- * @description Fungsi kalkulasi murni (tanpa akses database) untuk empat indikator analitik pembelajaran
- * serta evaluasi akurasi prediktif & kalibrasi bobot empiris FSRS-5 (RMSE, Brier Score, Log-Loss).
- */
-
 // Ambang stabilitas memori (dalam hari) agar sebuah kartu dikategorikan telah dikuasai jangka panjang.
 export const MASTERY_STABILITY_DAYS = 7;
 
@@ -35,9 +29,7 @@ function groupByUser(rows: CardRow[]): Map<string, CardRow[]> {
   return map;
 }
 
-// =============================================================================
 // 1) Retention State: R_avg = (1/N) * sum(R_i), R_i dari kurva lupa FSRS
-// =============================================================================
 
 export interface RetentionResult {
   // Rata-rata retrievability seluruh kartu aktif; null bila belum ada kartu.
@@ -87,9 +79,7 @@ export function computeRetention(rows: CardRow[], now: Date): RetentionResult {
   };
 }
 
-// =============================================================================
 // Statistik per user (dipakai Mastery & Completion)
-// =============================================================================
 
 interface UserStat {
   userId: string;
@@ -119,9 +109,7 @@ function computeUserStats(rows: CardRow[], totalFlashcards: number, now: Date): 
   });
 }
 
-// =============================================================================
 // 2) Mastery Prediction: kartu dengan S >= 7 hari / total kartu dalam deck
-// =============================================================================
 
 export interface MasteryResult {
   thresholdDays: number;
@@ -153,9 +141,7 @@ export function computeMastery(rows: CardRow[], totalFlashcards: number, now: Da
   };
 }
 
-// =============================================================================
 // 4) Completion Time Estimation: sisa kartu belum stabil / rata-rata kartu dikuasai per hari
-// =============================================================================
 
 export type CompletionStatus = 'COMPLETED' | 'ESTIMATED' | 'INSUFFICIENT_DATA';
 
@@ -204,9 +190,7 @@ export function computeCompletion(rows: CardRow[], totalFlashcards: number, now:
   return { ...pooled, perUser: stats.map((s) => ({ userId: s.userId, ...estimate(s.remaining, s.masteredPerDay, now) })) };
 }
 
-// =============================================================================
 // 3) Difficult Topics: frekuensi Again/Hard (lapse) + tingkat kesalahan kuis MC
-// =============================================================================
 
 // Bobot skor: perilaku review (Again/Hard) lebih dominan daripada kesalahan kuis.
 export const REVIEW_WEIGHT = 0.6;
@@ -348,9 +332,7 @@ export function computeDifficultTopics(
   return { cards: cards.slice(0, limit), tags: tags.slice(0, limit) };
 }
 
-// =============================================================================
 // 5) Evaluasi Akurasi Prediktif & Kalibrasi Bobot Empiris FSRS-5
-// =============================================================================
 
 export interface CalibrationLogRow {
   userId: string;

@@ -1,7 +1,5 @@
-// =============================================================================
 // Prompt & JSON Schema untuk Gemini.
 // Materi dari pengguna dibungkus <material> dan diperlakukan sebagai DATA (mitigasi prompt injection).
-// =============================================================================
 
 // Aturan keamanan yang dipakai pada seluruh tahap.
 const SAFETY_RULES = `

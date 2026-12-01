@@ -1,17 +1,10 @@
-/**
- * @file modules/progress/progress.service.ts
- * @description Layanan manajemen progres gamifikasi pemain (poin, EXP, level, streak harian),
- * penggabungan atribut `clientState` lintas-gim, serta agregasi papan peringkat kompetitif.
- */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { computeStreak } from '../../utils/streak';
 import type { GetProgressQuery, LeaderboardQuery, PutProgressInput, ResetProgressQuery } from './progress.schema';
 
-// =============================================================================
 // Helper bersama (juga dipakai modul evaluation)
-// =============================================================================
 
 // Ambil user berdasarkan (appId, externalId); dibuat otomatis jika belum ada.
 // Kunci unik per aplikasi menjamin isolasi antar client.
@@ -71,9 +64,7 @@ export async function touchProgress(
   });
 }
 
-// =============================================================================
 // GET /api/progress
-// =============================================================================
 
 // Bentuk progress yang dikirim ke client.
 const toClientProgress = (p: {
@@ -141,9 +132,7 @@ export async function getProgress(appId: string, q: GetProgressQuery) {
   return { progress };
 }
 
-// =============================================================================
 // PUT /api/progress
-// =============================================================================
 
 function isPlainObject(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -222,9 +211,7 @@ export async function putProgress(appId: string, input: PutProgressInput) {
   return toClientProgress(saved);
 }
 
-// =============================================================================
 // DELETE /api/progress - Reset total progress & riwayat belajar (FSRS & kuis)
-// =============================================================================
 
 export async function resetProgress(appId: string, q: ResetProgressQuery) {
   const user = await prisma.user.findUnique({
@@ -288,9 +275,7 @@ export async function resetProgress(appId: string, q: ResetProgressQuery) {
   });
 }
 
-// =============================================================================
 // GET /api/progress/leaderboard - Peringkat kompetitif lintas perangkat
-// =============================================================================
 
 export interface RawLeaderboardUser {
   externalId: string;
