@@ -2,6 +2,7 @@ import { useEffect, useState, FormEvent } from 'react';
 import { Plus, Pencil } from 'lucide-react';
 import { itemsApi } from '../../api/client';
 import type { ItemType, LearningItem } from '../../api/types';
+import { normalizeMultipleChoiceInput } from './choiceUtils';
 
 interface ItemFormProps {
   deckId: string;
@@ -92,29 +93,20 @@ export function ItemForm({
     onError(null);
     setSubmitting(true);
 
-    const tags = tagsInput
-      .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+    const tags = tagsInput.split(',').map((t) => t.trim()).filter(Boolean);
     const imageUrl = imageUrlInput.trim() || null;
     const audioUrl = audioUrlInput.trim() || null;
 
     try {
       if (editingItem) {
         if (editingItem.type === 'FLASHCARD') {
-          await itemsApi.update(editingItem.id, {
-            front: front.trim(),
-            back: back.trim(),
-            tags,
-            imageUrl,
-            audioUrl,
-          });
+          await itemsApi.update(editingItem.id, { front: front.trim(), back: back.trim(), tags, imageUrl, audioUrl });
         } else {
-          const cleanChoices = choices.map((c) => c.trim()).filter(Boolean);
+          const mc = normalizeMultipleChoiceInput(choices, correctIndex);
           await itemsApi.update(editingItem.id, {
             question: question.trim(),
-            choices: cleanChoices,
-            correctIndex: Math.min(correctIndex, Math.max(0, cleanChoices.length - 1)),
+            choices: mc.choices,
+            correctIndex: mc.correctIndex,
             explanation: explanation.trim() || null,
             sourceFlashcardId: sourceFlashcardId || null,
             tags,
@@ -123,21 +115,14 @@ export function ItemForm({
           });
         }
       } else if (itemType === 'FLASHCARD') {
-        await itemsApi.createFlashcard({
-          deckId,
-          front: front.trim(),
-          back: back.trim(),
-          tags,
-          imageUrl,
-          audioUrl,
-        });
+        await itemsApi.createFlashcard({ deckId, front: front.trim(), back: back.trim(), tags, imageUrl, audioUrl });
       } else {
-        const cleanChoices = choices.map((c) => c.trim()).filter(Boolean);
+        const mc = normalizeMultipleChoiceInput(choices, correctIndex);
         await itemsApi.createMultipleChoice({
           deckId,
           question: question.trim(),
-          choices: cleanChoices,
-          correctIndex: Math.min(correctIndex, Math.max(0, cleanChoices.length - 1)),
+          choices: mc.choices,
+          correctIndex: mc.correctIndex,
           explanation: explanation.trim() || null,
           sourceFlashcardId: sourceFlashcardId || null,
           tags,
@@ -156,23 +141,11 @@ export function ItemForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-4 self-start"
-    >
+    <form onSubmit={handleSubmit} className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 space-y-4 self-start">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-          {editingItem ? (
-            <>
-              <Pencil className="w-4 h-4 text-blue-600" />
-              Edit Materi
-            </>
-          ) : (
-            <>
-              <Plus className="w-4 h-4 text-blue-600" />
-              Tambah Materi
-            </>
-          )}
+          {editingItem ? <Pencil className="w-4 h-4 text-blue-600" /> : <Plus className="w-4 h-4 text-blue-600" />}
+          {editingItem ? 'Edit Materi' : 'Tambah Materi'}
         </h2>
 
         {editingItem || quickQuizFromCard ? (
@@ -213,9 +186,7 @@ export function ItemForm({
       {itemType === 'FLASHCARD' ? (
         <>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Sisi Depan (Kata Bahasa Inggris) *
-            </label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Sisi Depan (Kata Bahasa Inggris) *</label>
             <input
               type="text"
               required
@@ -226,9 +197,7 @@ export function ItemForm({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Sisi Belakang (Arti Bahasa Indonesia) *
-            </label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Sisi Belakang (Arti Bahasa Indonesia) *</label>
             <input
               type="text"
               required
@@ -282,9 +251,7 @@ export function ItemForm({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Sumber Flashcard (sourceFlashcardId)
-            </label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Sumber Flashcard (sourceFlashcardId)</label>
             <select
               value={sourceFlashcardId}
               onChange={(e) => setSourceFlashcardId(e.target.value)}

@@ -1,38 +1,10 @@
 import { useEffect, useRef, useState, ChangeEvent, FormEvent } from 'react';
 import { Plus, Trash2, Download, Upload, RotateCcw } from 'lucide-react';
 import { appsApi, decksApi, itemsApi } from '../api/client';
-import type { ClientApp, Deck, ItemType, LearningItem, PaginationMeta, PortableDeckItem } from '../api/types';
+import type { ClientApp, Deck, ItemType, LearningItem, PaginationMeta } from '../api/types';
 import { ItemForm } from '../components/bank/ItemForm';
 import { ItemList } from '../components/bank/ItemList';
-
-function escapeCsvCell(val: string | null | undefined): string {
-  const s = (val ?? '').replace(/\r?\n/g, ' ');
-  return /[",;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-function parseCsvLine(line: string, delim: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!;
-    if (ch === '"') {
-      if (inQ && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else {
-        inQ = !inQ;
-      }
-    } else if (ch === delim && !inQ) {
-      out.push(cur.trim());
-      cur = '';
-    } else {
-      cur += ch;
-    }
-  }
-  out.push(cur.trim());
-  return out;
-}
+import { downloadDeckCsv, parseDeckCsvText } from '../components/bank/csvUtils';
 
 export function QuestionBankPage() {
   const [apps, setApps] = useState<ClientApp[]>([]);
@@ -40,6 +12,7 @@ export function QuestionBankPage() {
   const [decks, setDecks] = useState<Deck[]>([]);
   const [selectedDeckId, setSelectedDeckId] = useState('');
   const [items, setItems] = useState<LearningItem[]>([]);
+  const [deckFlashcards, setDeckFlashcards] = useState<LearningItem[]>([]);
   const [pageMeta, setPageMeta] = useState<PaginationMeta | null>(null);
   const [page, setPage] = useState(1);
   const [showArchived, setShowArchived] = useState(false);
@@ -70,6 +43,19 @@ export function QuestionBankPage() {
     }
   }
 
+  async function loadDeckFlashcards(deckId = selectedDeckId) {
+    if (!deckId) {
+      setDeckFlashcards([]);
+      return;
+    }
+    try {
+      const res = await itemsApi.list({ deckId, type: 'FLASHCARD', page: 1, pageSize: 100 });
+      setDeckFlashcards(res.items);
+    } catch {
+      setDeckFlashcards([]);
+    }
+  }
+
   async function loadItems(deckId = selectedDeckId) {
     if (!deckId) {
       setItems([]);
@@ -96,9 +82,17 @@ export function QuestionBankPage() {
     }
   }
 
+  async function reloadAllItems(deckId = selectedDeckId) {
+    await Promise.all([loadItems(deckId), loadDeckFlashcards(deckId)]);
+  }
+
   useEffect(() => {
     loadDecks().catch((err) => setError(err instanceof Error ? err.message : 'Gagal memuat deck'));
   }, [showArchived]);
+
+  useEffect(() => {
+    loadDeckFlashcards(selectedDeckId);
+  }, [selectedDeckId]);
 
   useEffect(() => {
     loadItems(selectedDeckId);
@@ -140,40 +134,7 @@ export function QuestionBankPage() {
     if (!cur) return;
     try {
       const pkg = await decksApi.exportDeck(cur.id);
-      const header = 'type,front,back,question,choiceA,choiceB,choiceC,choiceD,correctLetter,sourceFront,explanation,tags,imageUrl,audioUrl';
-      const rows = pkg.items.map((it) => {
-        if (it.type === 'FLASHCARD') {
-          return [
-            'FLASHCARD',
-            escapeCsvCell(it.front),
-            escapeCsvCell(it.back),
-            '', '', '', '', '', '', '', '',
-            escapeCsvCell((it.tags ?? []).join('|')),
-            escapeCsvCell(it.imageUrl),
-            escapeCsvCell(it.audioUrl),
-          ].join(',');
-        }
-        const ch = it.choices ?? [];
-        const letter = String.fromCharCode(65 + Math.max(0, Math.min(3, it.correctIndex ?? 0)));
-        return [
-          'MULTIPLE_CHOICE', '', '',
-          escapeCsvCell(it.question),
-          escapeCsvCell(ch[0]), escapeCsvCell(ch[1]), escapeCsvCell(ch[2]), escapeCsvCell(ch[3]),
-          letter,
-          escapeCsvCell(it.sourceFront),
-          escapeCsvCell(it.explanation),
-          escapeCsvCell((it.tags ?? []).join('|')),
-          escapeCsvCell(it.imageUrl),
-          escapeCsvCell(it.audioUrl),
-        ].join(',');
-      });
-      const blob = new Blob([`\uFEFF${[header, ...rows].join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `deck-${cur.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadDeckCsv(cur.title, pkg.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengekspor CSV');
     }
@@ -186,52 +147,16 @@ export function QuestionBankPage() {
     setError(null);
     setNotice(null);
     try {
-      const raw = (await f.text()).replace(/^\uFEFF/, '').trim();
-      const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
-      if (lines.length < 2) throw new Error('Berkas CSV kosong.');
-      const delim = lines[0]!.includes(';') && !lines[0]!.includes(',') ? ';' : ',';
-      const cols = parseCsvLine(lines[0]!, delim).map((c) => c.toLowerCase());
-      const getCell = (cells: string[], name: string) => {
-        const idx = cols.indexOf(name.toLowerCase());
-        return idx >= 0 ? (cells[idx] ?? '').trim() : '';
-      };
-      const parsed: PortableDeckItem[] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const c = parseCsvLine(lines[i]!, delim);
-        const rType = (getCell(c, 'type') || (getCell(c, 'question') ? 'MULTIPLE_CHOICE' : 'FLASHCARD')).toUpperCase();
-        const tags = getCell(c, 'tags').split(/[|,]/).map((t) => t.trim()).filter(Boolean);
-        const imageUrl = getCell(c, 'imageurl') || null;
-        const audioUrl = getCell(c, 'audiourl') || null;
-        if (rType === 'FLASHCARD' && getCell(c, 'front') && getCell(c, 'back')) {
-          parsed.push({ type: 'FLASHCARD', front: getCell(c, 'front'), back: getCell(c, 'back'), tags, imageUrl, audioUrl });
-        } else if (rType === 'MULTIPLE_CHOICE' && getCell(c, 'question')) {
-          const ch = [getCell(c, 'choicea'), getCell(c, 'choiceb'), getCell(c, 'choicec'), getCell(c, 'choiced')].filter(Boolean);
-          const idx = Math.max(0, Math.min(ch.length - 1, 'ABCD'.indexOf((getCell(c, 'correctletter') || 'A').toUpperCase())));
-          if (ch.length >= 2) {
-            parsed.push({
-              type: 'MULTIPLE_CHOICE',
-              question: getCell(c, 'question'),
-              choices: ch,
-              correctIndex: idx,
-              sourceFront: getCell(c, 'sourcefront') || null,
-              explanation: getCell(c, 'explanation') || null,
-              tags,
-              imageUrl,
-              audioUrl,
-            });
-          }
-        }
-      }
+      const parsed = parseDeckCsvText(await f.text());
       const res = await decksApi.importDeck(selectedDeckId, parsed);
       setNotice(`${res.counts.flashcards} Flashcard & ${res.counts.quizzes} Pilihan Ganda berhasil diimpor.`);
-      await loadItems(selectedDeckId);
+      await reloadAllItems(selectedDeckId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengimpor berkas CSV');
     }
   }
 
   const currentDeck = decks.find((d) => d.id === selectedDeckId) ?? null;
-  const flashcardsInDeck = items.filter((i) => i.type === 'FLASHCARD');
 
   return (
     <div className="space-y-6">
@@ -245,23 +170,11 @@ export function QuestionBankPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => {
-                setShowArchived(e.target.checked);
-                setPage(1);
-              }}
-            />
+            <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }} />
             Tampilkan Arsip
           </label>
-          <button
-            type="button"
-            onClick={() => setShowNewDeck((v) => !v)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Deck Baru
+          <button type="button" onClick={() => setShowNewDeck((v) => !v)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium">
+            <Plus className="w-3.5 h-3.5" /> Deck Baru
           </button>
         </div>
       </div>
@@ -271,24 +184,9 @@ export function QuestionBankPage() {
 
       {showNewDeck && (
         <form onSubmit={handleCreateDeck} className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            required
-            value={newDeckTitle}
-            onChange={(e) => setNewDeckTitle(e.target.value)}
-            placeholder="Judul Deck (mis. Kosakata Hewan SD)"
-            className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"
-          />
-          <input
-            type="text"
-            value={newDeckDesc}
-            onChange={(e) => setNewDeckDesc(e.target.value)}
-            placeholder="Deskripsi singkat"
-            className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm"
-          />
-          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
-            Simpan Deck
-          </button>
+          <input type="text" required value={newDeckTitle} onChange={(e) => setNewDeckTitle(e.target.value)} placeholder="Judul Deck (mis. Kosakata Hewan SD)" className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <input type="text" value={newDeckDesc} onChange={(e) => setNewDeckDesc(e.target.value)} placeholder="Deskripsi singkat" className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Simpan Deck</button>
         </form>
       )}
 
@@ -375,10 +273,10 @@ export function QuestionBankPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <ItemForm
             deckId={selectedDeckId}
-            flashcardsInDeck={flashcardsInDeck}
+            flashcardsInDeck={deckFlashcards}
             editingItem={editingItem}
             quickQuizFromCard={quickQuizCard}
-            onSaved={() => loadItems(selectedDeckId)}
+            onSaved={() => reloadAllItems(selectedDeckId)}
             onCancelEdit={() => {
               setEditingItem(null);
               setQuickQuizCard(null);
@@ -389,7 +287,7 @@ export function QuestionBankPage() {
           <ItemList
             loading={loading}
             items={items}
-            flashcardsInDeck={flashcardsInDeck}
+            flashcardsInDeck={deckFlashcards}
             filterType={filterType}
             searchQuery={searchQuery}
             page={page}
@@ -410,11 +308,11 @@ export function QuestionBankPage() {
             onDelete={async (it) => {
               if (!confirm('Hapus materi ini dari daftar aktif?')) return;
               await itemsApi.remove(it.id);
-              await loadItems(selectedDeckId);
+              await reloadAllItems(selectedDeckId);
             }}
             onRestore={async (it) => {
               await itemsApi.update(it.id, { isActive: true });
-              await loadItems(selectedDeckId);
+              await reloadAllItems(selectedDeckId);
             }}
             onQuickQuiz={(fc) => {
               setEditingItem(null);

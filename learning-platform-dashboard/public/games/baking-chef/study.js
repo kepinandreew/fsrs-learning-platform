@@ -90,6 +90,16 @@
       state.points += gain;
       state.exp += 10;
 
+      await ChefAPI.saveProgress({
+        externalUserId: state.userId,
+        displayName: state.displayName,
+        deckId: state.selectedDeckId,
+        points: state.points,
+        exp: state.exp,
+        level: Math.max(1, Math.floor(state.exp / 120) + 1),
+        clientState: { game: 'baking-chef', lastRecipe: state.selectedRecipeId },
+      }).catch(() => null);
+
       if (rating === 'AGAIN' && !card._retried) {
         state.studyQueue.push({ ...card, _retried: true });
       }

@@ -124,21 +124,22 @@
     document.getElementById('menu-due-note').textContent =
       state.dueCount > 0 ? `${state.dueCount} bahan perlu diulas hari ini` : 'Siap menghafal kosakata bahan kue';
 
+    const esc = ChefAPI.escapeHtml;
     const deckSel = document.getElementById('menu-deck-select');
-    deckSel.innerHTML = state.decks.map((d) => `<option value="${d.id}">${d.title}</option>`).join('');
+    deckSel.innerHTML = state.decks.map((d) => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('');
     deckSel.value = state.selectedDeckId;
 
     const recipeList = document.getElementById('recipe-grid');
     recipeList.innerHTML = ChefSprites.RECIPES.map((r) => {
       const active = r.id === state.selectedRecipeId;
-      return `<button type="button" data-rid="${r.id}"
+      return `<button type="button" data-rid="${esc(r.id)}"
         class="p-3 rounded-xl border-2 text-left flex items-center gap-3 ${
           active ? 'border-amber-600 bg-amber-50' : 'border-slate-200 bg-white'
         }">
         <div>${ChefSprites.renderCakeSvg(r.id, 52)}</div>
         <div>
-          <div class="text-xs font-extrabold text-slate-900">${r.title}</div>
-          <div class="text-[11px] text-slate-500">${r.ingredients.join(', ')}</div>
+          <div class="text-xs font-extrabold text-slate-900">${esc(r.title)}</div>
+          <div class="text-[11px] text-slate-500">${esc(r.ingredients.join(', '))}</div>
         </div>
       </button>`;
     }).join('');
@@ -197,12 +198,16 @@
       await refreshDeckData();
       showScreen('screen-menu');
     });
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
+    const openSettings = () => {
       const cfg = ChefAPI.getConfig();
       document.getElementById('cfg-base-url').value = cfg.baseUrl;
       document.getElementById('cfg-api-key').value = cfg.apiKey;
       document.getElementById('modal-settings').classList.remove('hidden');
-    });
+    };
+    document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+    const bannerBtn = document.getElementById('btn-banner-settings');
+    if (bannerBtn) bannerBtn.addEventListener('click', openSettings);
+    ChefAPI.fetchDecks().catch((err) => setError(err.message));
     document.getElementById('btn-close-settings').addEventListener('click', () => {
       document.getElementById('modal-settings').classList.add('hidden');
     });

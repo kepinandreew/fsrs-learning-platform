@@ -55,6 +55,15 @@
     return 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
   }
 
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function normalizeMediaUrl(rawUrl, kind) {
     if (!rawUrl || typeof rawUrl !== 'string') return null;
     const u = rawUrl.trim();
@@ -122,11 +131,16 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     try {
-      const res = await fetch(`${cfg.baseUrl}${path}`, {
-        ...opts,
-        headers,
-        signal: ctrl.signal,
-      });
+      let res;
+      try {
+        res = await fetch(`${cfg.baseUrl}${path}`, {
+          ...opts,
+          headers,
+          signal: ctrl.signal,
+        });
+      } catch {
+        throw new Error('Gagal terhubung ke server REST API. Periksa Base URL dan X-API-Key pada Pengaturan API.');
+      }
       if (res.status === 304 && cached && cached.body) {
         return cached.body;
       }
@@ -240,6 +254,7 @@
   }
 
   window.PetBattleAPI = {
+    escapeHtml,
     getConfig,
     saveConfig,
     normalizeMediaUrl,

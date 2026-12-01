@@ -105,12 +105,13 @@
     document.getElementById('battle-feedback').classList.add('hidden');
     PetBattleAPI.bindSafeCardImage(document.getElementById('battle-question-img'), q.imageUrl);
 
+    const esc = PetBattleAPI.escapeHtml;
     const letters = ['A', 'B', 'C', 'D'];
     const choiceWrap = document.getElementById('battle-choices');
     choiceWrap.innerHTML = q.choices.map((txt, idx) => `
       <button type="button" data-idx="${idx}" class="choice-btn flex items-center gap-2.5 text-sm">
         <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
-        <span>${txt}</span>
+        <span>${esc(txt)}</span>
       </button>
     `).join('');
 
@@ -221,6 +222,20 @@
       }
     } catch (err) {
       state.turnBusy = false;
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
+      state.questionStartMs = performance.now();
+      state.questionTimerRef = setInterval(() => {
+        const rem = BATTLE_TIME_LIMIT_MS - (performance.now() - state.questionStartMs);
+        if (rem <= 0) {
+          updateTimerUI(0);
+          clearInterval(state.questionTimerRef);
+          handleTimeout(state, callbacks);
+        } else {
+          updateTimerUI(rem);
+        }
+      }, 80);
       callbacks.setError(err.message || 'Gagal mengirim jawaban kuis ke server.');
     }
   }

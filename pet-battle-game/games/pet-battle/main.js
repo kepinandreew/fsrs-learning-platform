@@ -166,15 +166,16 @@
     document.getElementById('menu-due-info').textContent =
       state.dueCount > 0 ? `${state.dueCount} kartu terjadwal review sekarang` : 'Siap latihan kosakata baru';
 
+    const esc = PetBattleAPI.escapeHtml;
     const deckSel = document.getElementById('menu-deck-select');
-    deckSel.innerHTML = state.decks.map((d) => `<option value="${d.id}">${d.title}</option>`).join('');
+    deckSel.innerHTML = state.decks.map((d) => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('');
     deckSel.value = state.selectedDeckId;
 
     const lbEl = document.getElementById('menu-leaderboard');
     lbEl.innerHTML = leaderboard.slice(0, 5).map((row, idx) => `
       <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-        <span class="font-bold text-slate-700">#${idx + 1} ${row.displayName || row.externalUserId}</span>
-        <span class="font-bold text-blue-700">${row.points || 0} Poin</span>
+        <span class="font-bold text-slate-700">#${idx + 1} ${esc(row.displayName || row.externalUserId)}</span>
+        <span class="font-bold text-blue-700">${Number(row.points) || 0} Poin</span>
       </div>
     `).join('') || '<p class="text-xs text-slate-500">Belum ada data peringkat.</p>';
   }
@@ -226,12 +227,16 @@
       await refreshDeckAndProfile();
       showScreen('screen-menu');
     });
-    document.getElementById('btn-open-settings').addEventListener('click', () => {
+    const openSettings = () => {
       const cfg = PetBattleAPI.getConfig();
       document.getElementById('cfg-base-url').value = cfg.baseUrl;
       document.getElementById('cfg-api-key').value = cfg.apiKey;
       document.getElementById('modal-settings').classList.remove('hidden');
-    });
+    };
+    document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+    const bannerBtn = document.getElementById('btn-banner-settings');
+    if (bannerBtn) bannerBtn.addEventListener('click', openSettings);
+    PetBattleAPI.fetchDecks().catch((err) => setBannerError(err.message));
     document.getElementById('btn-close-settings').addEventListener('click', () => {
       document.getElementById('modal-settings').classList.add('hidden');
     });

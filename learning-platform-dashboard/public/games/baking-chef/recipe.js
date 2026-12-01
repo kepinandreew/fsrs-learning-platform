@@ -101,12 +101,13 @@
     document.getElementById('kitchen-question').textContent = q.question;
     document.getElementById('kitchen-feedback').classList.add('hidden');
 
+    const esc = ChefAPI.escapeHtml;
     const letters = ['A', 'B', 'C', 'D'];
     const wrap = document.getElementById('kitchen-choices');
     wrap.innerHTML = q.choices.map((c, idx) => `
       <button type="button" data-idx="${idx}" class="ing-btn flex items-center gap-2.5 text-sm">
         <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-950 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
-        <span>${c}</span>
+        <span>${esc(c)}</span>
       </button>
     `).join('');
 
@@ -171,6 +172,9 @@
       }
     } catch (err) {
       state.stepBusy = false;
+      buttons.forEach((b) => {
+        b.disabled = false;
+      });
       callbacks.setError(err.message || 'Gagal memvalidasi jawaban resep.');
     }
   }
