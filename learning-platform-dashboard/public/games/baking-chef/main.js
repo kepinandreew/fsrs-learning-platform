@@ -58,7 +58,7 @@
       const active = s.id === state.userId;
       return `<button type="button" data-uid="${s.id}" data-uname="${s.label}"
         class="px-3 py-2 rounded-xl border-2 text-xs font-bold ${
-          active ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'
+          active ? 'border-orange-600 bg-orange-50 text-orange-950' : 'border-slate-200 bg-white text-slate-700'
         }">${s.label}<div class="text-[10px] font-normal text-slate-400">${s.id}</div></button>`;
     }).join('');
 
@@ -134,7 +134,7 @@
       const active = r.id === state.selectedRecipeId;
       return `<button type="button" data-rid="${esc(r.id)}"
         class="p-3 rounded-xl border-2 text-left flex items-center gap-3 ${
-          active ? 'border-amber-600 bg-amber-50' : 'border-slate-200 bg-white'
+          active ? 'border-orange-600 bg-orange-50' : 'border-slate-200 bg-white'
         }">
         <div>${ChefSprites.renderCakeSvg(r.id, 52)}</div>
         <div>

@@ -139,8 +139,12 @@ export function Layout() {
             </button>
             <span className="text-sm font-semibold text-slate-800">{activeNav?.label}</span>
           </div>
-          <span className="text-xs font-mono text-slate-500 hidden sm:inline">
-            API: {API_BASE_URL}
+          <span
+            title={API_BASE_URL}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-medium text-emerald-800"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Server Terhubung
           </span>
         </header>
 

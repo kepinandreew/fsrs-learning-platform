@@ -66,7 +66,7 @@
       const active = s.id === state.userId;
       return `<button type="button" data-uid="${s.id}" data-uname="${s.label}"
         class="px-3 py-2 rounded-xl border-2 text-xs font-bold ${
-          active ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700'
+          active ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 bg-white text-slate-700'
         }">${s.label}<div class="text-[10px] font-normal text-slate-400">${s.id}</div></button>`;
     }).join('');
 
@@ -85,7 +85,7 @@
       const active = sp.id === state.speciesId;
       return `<button type="button" data-sp="${sp.id}"
         class="p-3 rounded-xl border-2 flex flex-col items-center gap-1 ${
-          active ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'
+          active ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'
         }">
         <div>${PetSprites.renderPetSvg(sp.id, 1, 72, 'normal')}</div>
         <span class="text-xs font-bold text-slate-800">${sp.name}</span>
@@ -175,7 +175,7 @@
     lbEl.innerHTML = leaderboard.slice(0, 5).map((row, idx) => `
       <div class="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
         <span class="font-bold text-slate-700">#${idx + 1} ${esc(row.displayName || row.externalUserId)}</span>
-        <span class="font-bold text-blue-700">${Number(row.points) || 0} Poin</span>
+        <span class="font-bold text-teal-700">${Number(row.points) || 0} Poin</span>
       </div>
     `).join('') || '<p class="text-xs text-slate-500">Belum ada data peringkat.</p>';
   }

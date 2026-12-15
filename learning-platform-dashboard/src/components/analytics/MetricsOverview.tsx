@@ -34,12 +34,15 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
       {/* 4 Kartu Indikator Utama sesuai Proposal Hal. 13-14 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
-          <p className="text-xs font-semibold text-slate-500">1. Estimasi Retensi Pengguna</p>
-          <p className="text-2xl font-bold text-blue-700">{fmtPct(retention.averageRetention)}</p>
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-blue-600" />
+            Estimasi Retensi Pengguna
+          </p>
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">{fmtPct(retention.averageRetention)}</p>
           <p className="text-[11px] text-slate-500">
             Rata-rata probabilitas ingatan (R_avg) dari {retention.activeCards} kartu aktif
           </p>
-          <div className="pt-1 flex gap-2 text-[11px] text-slate-600">
+          <div className="pt-1 flex gap-2 text-[11px] text-slate-600 tabular-nums">
             <span>Kuat: {retention.distribution.strong}</span>
             <span>Menurun: {retention.distribution.fading}</span>
             <span>Kritis: {retention.distribution.critical}</span>
@@ -47,8 +50,11 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
-          <p className="text-xs font-semibold text-slate-500">2. Prediksi Penguasaan Materi</p>
-          <p className="text-2xl font-bold text-emerald-700">{fmtPct(mastery.masteryRatio)}</p>
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-600" />
+            Prediksi Penguasaan Materi
+          </p>
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">{fmtPct(mastery.masteryRatio)}</p>
           <p className="text-[11px] text-slate-500">
             Rasio kartu berstatus stabil (S &ge; {mastery.thresholdDays} hari): {mastery.masteredCards} /{' '}
             {mastery.totalFlashcards} kartu
@@ -56,8 +62,11 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
-          <p className="text-xs font-semibold text-slate-500">3. Topik Paling Sulit</p>
-          <p className="text-lg font-bold text-rose-700 truncate">
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-rose-600" />
+            Topik Paling Sulit
+          </p>
+          <p className="text-lg font-bold text-slate-900 truncate">
             {difficultTopics.cards[0]?.front ?? 'Belum ada kendala'}
           </p>
           <p className="text-[11px] text-slate-500">
@@ -66,8 +75,11 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-1.5">
-          <p className="text-xs font-semibold text-slate-500">4. Estimasi Waktu Kelulusan</p>
-          <p className="text-2xl font-bold text-slate-900">
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-amber-600" />
+            Estimasi Waktu Kelulusan
+          </p>
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">
             {completionTime.status === 'COMPLETED'
               ? 'Selesai'
               : completionTime.estimatedDays !== null
@@ -111,7 +123,7 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
             })}
             <polyline
               fill="none"
-              stroke="#2563eb"
+              stroke="#0f766e"
               strokeWidth="2.2"
               points={chartPoints.map((p) => `${p.x},${p.y}`).join(' ')}
             />
@@ -121,7 +133,7 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
                 cx={p.x}
                 cy={p.y}
                 r="3.8"
-                fill={p.rating === 'AGAIN' ? '#e11d48' : p.rating === 'HARD' ? '#d97706' : '#2563eb'}
+                fill={p.rating === 'AGAIN' ? '#e11d48' : p.rating === 'HARD' ? '#d97706' : '#0f766e'}
               >
                 <title>{`${p.word}: R=${p.rPct}% (${p.rating})`}</title>
               </circle>

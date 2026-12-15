@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 * {
   box-sizing: border-box;
@@ -6,84 +6,102 @@
 
 body {
   margin: 0;
-  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
-  background: #eff6ff;
-  color: #1e293b;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background: #eef8f5;
+  color: #132a24;
   min-height: 100vh;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 .game-card {
   background: #ffffff;
-  border: 2px solid #dbeafe;
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.06);
+  border: 2px solid #bfe5d7;
+  border-radius: 18px;
+  box-shadow: 0 5px 16px rgba(13, 148, 136, 0.08);
 }
 
 .btn-primary {
-  background: #2563eb;
+  background: #0d9488;
   color: #ffffff;
   border: none;
-  border-radius: 12px;
-  font-weight: 800;
+  border-bottom: 4px solid #0f766e;
+  border-radius: 14px;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
+  transition: background 0.15s, transform 0.08s;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #0f766e;
 }
 
 .btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  border-bottom-width: 2px;
 }
 
 .btn-secondary {
   background: #ffffff;
-  color: #334155;
+  color: #1e3a34;
   border: 2px solid #cbd5e1;
-  border-radius: 12px;
+  border-bottom-width: 4px;
+  border-radius: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.08s;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
+  background: #f0fdfa;
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(2px);
 }
 
 .rate-btn {
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 10px 8px;
   font-weight: 800;
   border: 2px solid transparent;
+  border-bottom-width: 4px;
   cursor: pointer;
-  transition: transform 0.1s, filter 0.15s;
+  transition: transform 0.08s, filter 0.15s;
 }
 
 .rate-btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(2px);
 }
 
 .rate-again { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
 .rate-hard  { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
 .rate-good  { background: #dcfce7; color: #15803d; border-color: #86efac; }
-.rate-easy  { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+.rate-easy  { background: #ccfbf1; color: #0f766e; border-color: #5eead4; }
 
 .choice-btn {
   background: #f8fafc;
   border: 2px solid #cbd5e1;
-  border-radius: 12px;
+  border-bottom-width: 4px;
+  border-radius: 14px;
   padding: 12px 14px;
   font-weight: 700;
-  color: #1e293b;
+  color: #132a24;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, transform 0.08s;
 }
 
 .choice-btn:hover:not(:disabled) {
-  border-color: #3b82f6;
-  background: #eff6ff;
+  border-color: #0d9488;
+  background: #f0fdfa;
+}
+
+.choice-btn:active:not(:disabled) {
+  transform: translateY(2px);
 }
 
 .choice-btn.is-correct {
@@ -110,10 +128,10 @@ body {
 #phaser-battle-canvas {
   width: 100%;
   height: 270px;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  border: 2px solid #bfdbfe;
-  background: #dbeafe;
+  border: 2px solid #99f6e4;
+  background: #ccfbf1;
 }
 
 @media (min-width: 768px) {
