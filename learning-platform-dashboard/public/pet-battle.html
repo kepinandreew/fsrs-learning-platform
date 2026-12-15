@@ -170,10 +170,10 @@
     </section>
 
     <!-- Layar 4: Sesi Battle Arena -->
-    <section id="screen-battle" class="hidden space-y-3">
+    <section id="screen-battle" class="hidden">
       <div id="phaser-battle-canvas"></div>
 
-      <div class="game-card p-4 sm:p-5">
+      <div class="game-card p-4 sm:p-5" style="border-top-left-radius: 0; border-top-right-radius: 0;">
         <div class="flex items-center justify-between text-xs font-bold text-slate-600 mb-1.5 gap-2">
           <span id="battle-turn-label">Soal 1 / 6</span>
           <div class="flex items-center gap-2">
@@ -229,6 +229,7 @@
 
   <script src="./games/pet-battle/api.js"></script>
   <script src="./games/pet-battle/sprites.js"></script>
+  <script src="./games/pet-battle/arena-fx.js"></script>
   <script src="./games/pet-battle/battle-scene.js"></script>
   <script src="./games/pet-battle/study.js"></script>
   <script src="./games/pet-battle/battle.js"></script>

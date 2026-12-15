@@ -182,6 +182,9 @@
         fb.textContent = `Belum tepat. Jawaban benar: "${q.choices[res.correctIndex]}". ${res.explanation || ''}`;
         fb.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 anim-shake';
         syncKitchenScene(state, 'oops', false);
+        if (state.kitchenScene && state.kitchenScene.playWrongIngredient) {
+          state.kitchenScene.playWrongIngredient();
+        }
         state.stepIndex += 1;
         setTimeout(() => renderStep(state, callbacks), 1100);
       }
@@ -210,8 +213,9 @@
     }).catch(() => null);
 
     const acc = state.sessionTotal > 0 ? Math.round((state.sessionCorrect / state.sessionTotal) * 100) : 0;
-    document.getElementById('sum-cake-art').innerHTML = ChefSprites.renderCakeSvg(recipe.id, 132);
-    document.getElementById('sum-recipe-title').textContent = `${recipe.title} Selesai Dibuat!`;
+    const stars = acc >= 85 ? '★★★ Sempurna!' : acc >= 60 ? '★★☆ Lezat!' : '★☆☆ Terus Berlatih!';
+    document.getElementById('sum-cake-art').innerHTML = ChefSprites.renderCakeSvg(recipe.id, 136);
+    document.getElementById('sum-recipe-title').textContent = `${recipe.title} Matang! (${stars})`;
     document.getElementById('sum-stats').textContent =
       `Ketepatan Resep: ${state.sessionCorrect}/${state.sessionTotal} (${acc}%) • +${state.sessionScore} Poin`;
     callbacks.showScreen('screen-summary');

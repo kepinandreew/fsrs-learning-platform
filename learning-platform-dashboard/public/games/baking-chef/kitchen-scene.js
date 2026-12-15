@@ -1,5 +1,6 @@
 (function () {
   const svgCache = new Map();
+  const TIPS = ['Ayo pilih bahan yang tepat!', 'Aduk adonan sampai rata!', 'Kue buatanmu pasti lezat!'];
 
   function loadSvg(key, markup) {
     if (svgCache.has(key)) return svgCache.get(key);
@@ -13,6 +14,7 @@
     constructor() {
       super({ key: 'KitchenScene' });
       this.ready = false;
+      this.tipIdx = 0;
       this.kitchenState = {
         mood: 'normal',
         fillRatio: 0,
@@ -24,17 +26,21 @@
 
     create() {
       this.bgG = this.add.graphics();
+      this.steamLayer = this.add.container(0, 0).setDepth(5);
       this.chefWrap = this.add.container(0, 0).setDepth(6);
       this.counterG = this.add.graphics().setDepth(8);
       this.bowlWrap = this.add.container(0, 0).setDepth(10);
       this.bannerTxt = this.add.text(0, 0, '', {
-        fontFamily: 'Nunito, sans-serif',
+        fontFamily: 'Baloo 2, DM Sans, sans-serif',
         fontSize: '14px',
         fontStyle: 'bold',
-        color: '#78350f',
-        backgroundColor: '#fef3c7',
-        padding: { x: 10, y: 4 },
-      }).setOrigin(0.5).setDepth(12);
+        color: '#fff7ed',
+        backgroundColor: '#9a3412',
+        padding: { x: 12, y: 4 },
+      }).setOrigin(0.5).setDepth(14);
+
+      this.chefWrap.setSize(120, 120).setInteractive({ useHandCursor: true });
+      this.chefWrap.on('pointerdown', () => this.onChefTapped());
 
       this.ready = true;
       this.refreshKitchen();
@@ -46,9 +52,34 @@
       if (window.onKitchenReady) window.onKitchenReady(this);
     }
 
+    onChefTapped() {
+      if (!this.ready) return;
+      window.ChefSprites.SoundFX.pop();
+      this.tweens.add({ targets: this.chefWrap, y: this.chefWrap.y - 14, duration: 130, yoyo: true });
+      const msg = TIPS[this.tipIdx++ % TIPS.length];
+      const tip = this.add.text(this.chefWrap.x, this.chefWrap.y - 62, msg, {
+        fontFamily: 'Baloo 2, DM Sans, sans-serif',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#9a3412',
+        backgroundColor: '#ffffff',
+        padding: { x: 8, y: 3 },
+      }).setOrigin(0.5).setDepth(25);
+      this.tweens.add({ targets: tip, y: tip.y - 24, alpha: 0, duration: 850, onComplete: () => tip.destroy() });
+    }
+
     setKitchenState(partial) {
+      const wasCompleted = this.kitchenState.completed;
       this.kitchenState = { ...this.kitchenState, ...partial };
-      if (this.ready) this.refreshKitchen();
+      if (this.ready) {
+        this.refreshKitchen();
+        if (this.kitchenState.completed && !wasCompleted) {
+          window.ChefSprites.SoundFX.victory?.();
+          if (window.ChefKitchenFX) {
+            window.ChefKitchenFX.celebrateBake(this, this.scale.width || 640, this.scale.height || 310);
+          }
+        }
+      }
     }
 
     mountSvg(container, texKey, markup, size) {
@@ -76,53 +107,44 @@
 
     refreshKitchen() {
       const w = Math.max(280, this.scale.width || 640);
-      const h = Math.max(220, this.scale.height || 280);
-      const counterY = Math.round(h * 0.64);
+      const h = Math.max(230, this.scale.height || 310);
+      const counterY = Math.round(h * 0.65);
       const st = this.kitchenState;
 
-      // Dinding dapur krem hangat & rak sederhana (mengikuti Mockup Gambar 3 Proposal)
-      this.bgG.clear();
-      this.bgG.fillStyle(0xfef3c7, 1);
-      this.bgG.fillRect(0, 0, w, counterY);
-      this.bgG.lineStyle(2, 0xfde68a, 1);
-      for (let x = 32; x < w; x += 48) {
-        this.bgG.lineBetween(x, 0, x, counterY);
+      if (window.ChefKitchenFX) {
+        window.ChefKitchenFX.drawKitchenRoom(this.bgG, this.counterG, w, h, counterY);
+        window.ChefKitchenFX.buildSteam(this, this.steamLayer, w, counterY);
       }
 
-      // Rak bumbu kiri & kanan
-      this.bgG.fillStyle(0xd97706, 1);
-      this.bgG.fillRoundedRect(24, Math.round(h * 0.28), Math.round(w * 0.22), 8, 4);
-      this.bgG.fillRoundedRect(Math.round(w * 0.74), Math.round(h * 0.28), Math.round(w * 0.22), 8, 4);
-
-      // Meja dapur kayu & marmer
-      this.counterG.clear();
-      this.counterG.fillStyle(0xb45309, 1);
-      this.counterG.fillRect(0, counterY, w, h - counterY);
-      this.counterG.fillStyle(0xffffff, 1);
-      this.counterG.fillRect(0, counterY, w, 14);
-      this.counterG.lineStyle(2, 0xf59e0b, 1);
-      this.counterG.lineBetween(0, counterY + 14, w, counterY + 14);
-
-      // Karakter Koki di belakang meja
+      const chefBaseY = counterY - 36;
       this.chefWrap.removeAll(true);
-      this.chefWrap.setPosition(Math.round(w * 0.5), counterY - 34);
-      const chefKey = `bc_chef_${st.mood}`;
-      this.mountSvg(this.chefWrap, chefKey, window.ChefSprites.renderChefSvg(st.mood, 180), 130);
+      this.chefWrap.setPosition(Math.round(w * 0.5), chefBaseY);
+      this.mountSvg(this.chefWrap, `bc_chef_${st.mood}`, window.ChefSprites.renderChefSvg(st.mood, 190), 138);
 
-      // Mangkuk Adonan atau Kue Matang di atas meja
+      if (this.chefTween) this.chefTween.remove();
+      this.chefTween = this.tweens.add({
+        targets: this.chefWrap,
+        y: chefBaseY - 4,
+        duration: 1050,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
       this.bowlWrap.removeAll(true);
-      this.bowlWrap.setPosition(Math.round(w * 0.5), counterY + 26);
+      this.bowlWrap.setPosition(Math.round(w * 0.5), counterY + 26).setScale(1);
       if (st.completed) {
-        const cakeKey = `bc_cake_${st.recipeId}`;
-        this.mountSvg(this.bowlWrap, cakeKey, window.ChefSprites.renderCakeSvg(st.recipeId, 180), 120);
+        const halo = this.add.circle(0, 0, 56, 0xfef08a, 0.45);
+        this.bowlWrap.add(halo);
+        this.mountSvg(this.bowlWrap, `bc_cake_${st.recipeId}`, window.ChefSprites.renderCakeSvg(st.recipeId, 190), 128);
       } else {
         const stepBucket = Math.round((st.fillRatio || 0) * 5);
-        const bowlKey = `bc_bowl_${stepBucket}`;
-        this.mountSvg(this.bowlWrap, bowlKey, window.ChefSprites.renderBowlSvg(st.fillRatio, 180), 122);
+        this.mountSvg(this.bowlWrap, `bc_bowl_${stepBucket}`, window.ChefSprites.renderBowlSvg(st.fillRatio, 190), 126);
       }
 
+      const pct = Math.round((st.fillRatio || 0) * 100);
       this.bannerTxt.setPosition(Math.round(w * 0.5), 22);
-      this.bannerTxt.setText(`Resep: ${st.recipeTitle} (${Math.round((st.fillRatio || 0) * 100)}%)`);
+      this.bannerTxt.setText(st.completed ? `${st.recipeTitle} — Matang Sempurna!` : `Resep: ${st.recipeTitle} • Adonan ${pct}%`);
     }
 
     playAddIngredient(wordLabel, onDone) {
@@ -131,27 +153,44 @@
         return;
       }
       const w = this.scale.width || 640;
-      const counterY = Math.round((this.scale.height || 280) * 0.64);
-      const drop = this.add.text(w * 0.5, counterY - 50, `+ ${wordLabel}`, {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '16px',
+      const h = this.scale.height || 310;
+      const counterY = Math.round(h * 0.65);
+      const startX = Math.round(w * 0.2);
+      const startY = Math.round(h * 0.26);
+      const targetX = Math.round(w * 0.5);
+      const targetY = counterY + 14;
+
+      const token = this.add.container(startX, startY).setDepth(21);
+      const badgeBg = this.add.circle(0, 0, 18, 0xfef3c7).setStrokeStyle(3, 0xd97706);
+      const lbl = this.add.text(0, -24, `+ ${wordLabel}`, {
+        fontFamily: 'Baloo 2, DM Sans, sans-serif',
+        fontSize: '15px',
         fontStyle: 'bold',
         color: '#15803d',
         stroke: '#ffffff',
         strokeThickness: 4,
-      }).setOrigin(0.5).setDepth(20);
+      }).setOrigin(0.5);
+      token.add([badgeBg, lbl]);
 
-      this.tweens.add({
-        targets: drop,
-        y: counterY + 10,
-        alpha: 0,
-        duration: 550,
+      // Kurva parabola dari rak bahan masuk ke mangkuk adonan
+      this.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 480,
+        ease: 'Quad.easeIn',
+        onUpdate: (tw) => {
+          const t = tw.getValue();
+          const arc = Math.sin(Math.PI * t) * 58;
+          token.setPosition(startX + (targetX - startX) * t, startY + (targetY - startY) * t - arc);
+          badgeBg.setRotation(t * 3.2);
+        },
         onComplete: () => {
-          drop.destroy();
+          token.destroy();
+          if (window.ChefKitchenFX) window.ChefKitchenFX.splashBatter(this, targetX, targetY, true);
           this.tweens.add({
             targets: this.bowlWrap,
-            scaleX: 1.08,
-            scaleY: 0.94,
+            scaleX: 1.12,
+            scaleY: 0.9,
             duration: 110,
             yoyo: true,
             onComplete: () => {
@@ -160,6 +199,15 @@
           });
         },
       });
+    }
+
+    playWrongIngredient() {
+      if (!this.ready) return;
+      const w = this.scale.width || 640;
+      const counterY = Math.round((this.scale.height || 310) * 0.65);
+      this.cameras.main.shake(150, 0.009);
+      if (window.ChefKitchenFX) window.ChefKitchenFX.splashBatter(this, Math.round(w * 0.5), counterY + 10, false);
+      this.tweens.add({ targets: this.bowlWrap, x: Math.round(w * 0.5) + 10, duration: 48, yoyo: true, repeat: 2 });
     }
   }
 

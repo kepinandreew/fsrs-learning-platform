@@ -1,5 +1,6 @@
 (function () {
   const svgCache = new Map();
+  const CHEERS = ['Ayo serang cepat!', 'Semangat!', 'Kita pasti menang!', 'Fokus, Critical Hit!'];
 
   function loadSvgImage(key, markup) {
     if (svgCache.has(key)) return svgCache.get(key);
@@ -13,6 +14,7 @@
     constructor() {
       super({ key: 'BattleArenaScene' });
       this.ready = false;
+      this.cheerIdx = 0;
       this.battleState = {
         speciesId: 'fire',
         stage: 1,
@@ -21,18 +23,22 @@
         enemyName: 'Slime Hutan',
         petHp: 4,
         petMaxHp: 4,
-        enemyHp: 100,
-        enemyMaxHp: 100,
+        enemyHp: 90,
+        enemyMaxHp: 90,
       };
     }
 
     create() {
       this.bgG = this.add.graphics();
+      this.ambientLayer = this.add.container(0, 0).setDepth(4);
       this.hudG = this.add.graphics().setDepth(15);
       this.hudLabels = this.add.container(0, 0).setDepth(16);
       this.petWrap = this.add.container(0, 0).setDepth(10);
       this.enemyWrap = this.add.container(0, 0).setDepth(10);
       this.ready = true;
+
+      this.petWrap.setSize(110, 110).setInteractive({ useHandCursor: true });
+      this.petWrap.on('pointerdown', () => this.onPetTapped());
 
       this.refreshScene();
       this.scale.on('resize', () => {
@@ -40,6 +46,23 @@
       });
 
       if (window.onBattleArenaReady) window.onBattleArenaReady(this);
+    }
+
+    onPetTapped() {
+      if (!this.ready) return;
+      const sp = window.PetSprites.SPECIES[this.battleState.speciesId] || window.PetSprites.SPECIES.fire;
+      window.PetSprites.SoundFX.flip();
+      this.tweens.add({
+        targets: this.petWrap,
+        y: this.petBaseY - 22,
+        scaleX: 1.08,
+        scaleY: 0.94,
+        duration: 140,
+        yoyo: true,
+      });
+      if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.petBaseX, this.petBaseY - 12, sp.projHex, false);
+      const msg = CHEERS[this.cheerIdx++ % CHEERS.length];
+      this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 58, msg, '#0f766e');
     }
 
     setBattleState(partial) {
@@ -72,59 +95,43 @@
 
     refreshScene() {
       const w = Math.max(280, this.scale.width || 640);
-      const h = Math.max(220, this.scale.height || 290);
+      const h = Math.max(240, this.scale.height || 330);
       const horizon = Math.round(h * 0.62);
+      const st = this.battleState;
 
-      this.petBaseX = Math.round(w * 0.24);
+      this.petBaseX = Math.round(w * 0.23);
       this.petBaseY = Math.round(h * 0.68);
-      this.enemyBaseX = Math.round(w * 0.76);
+      this.enemyBaseX = Math.round(w * 0.77);
       this.enemyBaseY = Math.round(h * 0.66);
 
-      // Latar langit & padang rumput arena 2D
-      this.bgG.clear();
-      this.bgG.fillGradientStyle(0x60a5fa, 0x93c5fd, 0xdbeafe, 0xeff6ff, 1);
-      this.bgG.fillRect(0, 0, w, horizon);
+      if (window.PetArenaFX) {
+        window.PetArenaFX.drawBiome(
+          this.bgG,
+          w,
+          h,
+          horizon,
+          { x: this.petBaseX, y: this.petBaseY },
+          { x: this.enemyBaseX, y: this.enemyBaseY },
+          st.enemyIdx,
+        );
+        window.PetArenaFX.buildAmbient(this, this.ambientLayer, w, h, horizon, st.enemyIdx);
+      }
 
-      this.bgG.fillStyle(0xffffff, 0.85);
-      this.bgG.fillEllipse(w * 0.22, h * 0.22, 90, 28);
-      this.bgG.fillEllipse(w * 0.74, h * 0.18, 110, 30);
-
-      this.bgG.fillStyle(0x86efac, 1);
-      this.bgG.fillEllipse(w * 0.28, horizon + 6, w * 0.65, 56);
-      this.bgG.fillStyle(0x4ade80, 1);
-      this.bgG.fillEllipse(w * 0.76, horizon + 8, w * 0.65, 62);
-
-      this.bgG.fillGradientStyle(0x4ade80, 0x4ade80, 0x16a34a, 0x16a34a, 1);
-      this.bgG.fillRect(0, horizon, w, h - horizon);
-
-      // Pijakan batu arena pemain & lawan
-      this.bgG.fillStyle(0xe2e8f0, 0.95);
-      this.bgG.fillEllipse(this.petBaseX, this.petBaseY + 42, 124, 26);
-      this.bgG.fillEllipse(this.enemyBaseX, this.enemyBaseY + 42, 124, 26);
-      this.bgG.lineStyle(2, 0x94a3b8, 1);
-      this.bgG.strokeEllipse(this.petBaseX, this.petBaseY + 42, 124, 26);
-      this.bgG.strokeEllipse(this.enemyBaseX, this.enemyBaseY + 42, 124, 26);
-
-      // Render monster pemain & musuh
-      const st = this.battleState;
-      const spriteSize = Math.min(122, Math.round(h * 0.42));
-
+      const spriteSize = Math.min(132, Math.round(h * 0.43));
       this.petWrap.removeAll(true);
-      this.petWrap.setPosition(this.petBaseX, this.petBaseY);
-      const petKey = `pb_pet_${st.speciesId}_${st.stage}`;
+      this.petWrap.setPosition(this.petBaseX, this.petBaseY).setScale(1).setAlpha(1);
       this.mountSprite(
         this.petWrap,
-        petKey,
+        `pb_pet_${st.speciesId}_${st.stage}`,
         window.PetSprites.renderPetSvg(st.speciesId, st.stage, 200, 'normal'),
         spriteSize,
       );
 
       this.enemyWrap.removeAll(true);
-      this.enemyWrap.setPosition(this.enemyBaseX, this.enemyBaseY);
-      const enKey = `pb_enemy_${st.enemyIdx}`;
+      this.enemyWrap.setPosition(this.enemyBaseX, this.enemyBaseY).setScale(1).setAlpha(st.enemyHp > 0 ? 1 : 0.35);
       this.mountSprite(
         this.enemyWrap,
-        enKey,
+        `pb_enemy_${st.enemyIdx}`,
         window.PetSprites.renderEnemySvg(st.enemyIdx, 200),
         spriteSize,
       );
@@ -133,16 +140,16 @@
       if (this.enemyTween) this.enemyTween.remove();
       this.petTween = this.tweens.add({
         targets: this.petWrap,
-        y: this.petBaseY - 5,
-        duration: 950,
+        y: this.petBaseY - 6,
+        duration: 900,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
       });
       this.enemyTween = this.tweens.add({
         targets: this.enemyWrap,
-        y: this.enemyBaseY - 6,
-        duration: 1100,
+        y: this.enemyBaseY - 7,
+        duration: 1050,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -155,70 +162,76 @@
       this.hudG.clear();
       this.hudLabels.removeAll(true);
       const st = this.battleState;
-      const boxW = Math.min(200, Math.floor(w * 0.42));
+      const boxW = Math.min(212, Math.floor(w * 0.41));
       const pad = 12;
 
       // Panel HP Monster Pemain
-      this.hudG.fillStyle(0xffffff, 0.92);
-      this.hudG.fillRoundedRect(pad, 10, boxW, 44, 10);
-      this.hudG.lineStyle(2, 0x93c5fd, 1);
-      this.hudG.strokeRoundedRect(pad, 10, boxW, 44, 10);
+      this.hudG.fillStyle(0x0f172a, 0.78);
+      this.hudG.fillRoundedRect(pad, 10, boxW, 46, 12);
+      this.hudG.lineStyle(2, 0x2dd4bf, 0.95);
+      this.hudG.strokeRoundedRect(pad, 10, boxW, 46, 12);
 
       const petRatio = Math.max(0, Math.min(1, st.petHp / Math.max(1, st.petMaxHp)));
-      this.hudG.fillStyle(0xe2e8f0, 1);
-      this.hudG.fillRoundedRect(pad + 10, 34, boxW - 20, 10, 5);
-      this.hudG.fillStyle(0x22c55e, 1);
-      if (petRatio > 0) {
-        this.hudG.fillRoundedRect(pad + 10, 34, Math.max(8, (boxW - 20) * petRatio), 10, 5);
-      }
+      this.hudG.fillStyle(0x334155, 1);
+      this.hudG.fillRoundedRect(pad + 10, 35, boxW - 20, 11, 5);
+      this.hudG.fillStyle(petRatio > 0.35 ? 0x22c55e : 0xf59e0b, 1);
+      if (petRatio > 0) this.hudG.fillRoundedRect(pad + 10, 35, Math.max(8, (boxW - 20) * petRatio), 11, 5);
 
-      const pTxt = this.add.text(pad + 10, 15, `${st.petName} (HP ${st.petHp}/${st.petMaxHp})`, {
-        fontFamily: 'Nunito, sans-serif',
+      const pTxt = this.add.text(pad + 10, 15, `Lv.${st.stage} ${st.petName} • HP ${st.petHp}/${st.petMaxHp}`, {
+        fontFamily: 'Fredoka, Plus Jakarta Sans, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
-        color: '#1e293b',
+        color: '#f8fafc',
       });
+
+      // Badge VS tengah
+      const vsTxt = this.add.text(w * 0.5, 32, 'VS', {
+        fontFamily: 'Fredoka, sans-serif',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#fde047',
+        stroke: '#0f172a',
+        strokeThickness: 4,
+      }).setOrigin(0.5);
 
       // Panel HP Lawan
       const rx = w - pad - boxW;
-      this.hudG.fillStyle(0xffffff, 0.92);
-      this.hudG.fillRoundedRect(rx, 10, boxW, 44, 10);
-      this.hudG.lineStyle(2, 0xfda4af, 1);
-      this.hudG.strokeRoundedRect(rx, 10, boxW, 44, 10);
+      this.hudG.fillStyle(0x0f172a, 0.78);
+      this.hudG.fillRoundedRect(rx, 10, boxW, 46, 12);
+      this.hudG.lineStyle(2, 0xfb7185, 0.95);
+      this.hudG.strokeRoundedRect(rx, 10, boxW, 46, 12);
 
       const enRatio = Math.max(0, Math.min(1, st.enemyHp / Math.max(1, st.enemyMaxHp)));
-      this.hudG.fillStyle(0xe2e8f0, 1);
-      this.hudG.fillRoundedRect(rx + 10, 34, boxW - 20, 10, 5);
+      this.hudG.fillStyle(0x334155, 1);
+      this.hudG.fillRoundedRect(rx + 10, 35, boxW - 20, 11, 5);
       this.hudG.fillStyle(0xf43f5e, 1);
-      if (enRatio > 0) {
-        this.hudG.fillRoundedRect(rx + 10, 34, Math.max(8, (boxW - 20) * enRatio), 10, 5);
-      }
+      if (enRatio > 0) this.hudG.fillRoundedRect(rx + 10, 35, Math.max(8, (boxW - 20) * enRatio), 11, 5);
 
-      const eTxt = this.add.text(rx + 10, 15, `${st.enemyName} (${st.enemyHp}/${st.enemyMaxHp})`, {
-        fontFamily: 'Nunito, sans-serif',
+      const eTxt = this.add.text(rx + 10, 15, `${st.enemyName} • ${st.enemyHp}/${st.enemyMaxHp}`, {
+        fontFamily: 'Fredoka, Plus Jakarta Sans, sans-serif',
         fontSize: '12px',
         fontStyle: 'bold',
-        color: '#1e293b',
+        color: '#f8fafc',
       });
 
-      this.hudLabels.add([pTxt, eTxt]);
+      this.hudLabels.add([pTxt, vsTxt, eTxt]);
     }
 
     spawnFloatingLabel(x, y, text, color) {
       const lbl = this.add.text(x, y, text, {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '16px',
+        fontFamily: 'Fredoka, Plus Jakarta Sans, sans-serif',
+        fontSize: '17px',
         fontStyle: 'bold',
         color: color || '#dc2626',
         stroke: '#ffffff',
         strokeThickness: 4,
-      }).setOrigin(0.5).setDepth(25);
+      }).setOrigin(0.5).setDepth(26);
 
       this.tweens.add({
         targets: lbl,
-        y: y - 38,
+        y: y - 42,
         alpha: 0,
-        duration: 750,
+        duration: 800,
         ease: 'Cubic.easeOut',
         onComplete: () => lbl.destroy(),
       });
@@ -230,33 +243,43 @@
         return;
       }
       const sp = window.PetSprites.SPECIES[this.battleState.speciesId] || window.PetSprites.SPECIES.fire;
-      this.tweens.add({
-        targets: this.petWrap,
-        x: this.petBaseX + 36,
-        duration: 140,
-        yoyo: true,
+      const isCrit = hitZone === 'CRITICAL';
+      this.tweens.add({ targets: this.petWrap, x: this.petBaseX + 38, duration: 130, yoyo: true });
+
+      const orb = this.add.circle(this.petBaseX + 32, this.petBaseY - 10, isCrit ? 15 : 11, sp.projHex).setDepth(21);
+      const trailEvent = this.time.addEvent({
+        delay: 32,
+        repeat: 6,
+        callback: () => {
+          if (!orb.active) return;
+          const t = this.add.circle(orb.x, orb.y, isCrit ? 7 : 5, sp.sparkHex || sp.projHex, 0.8).setDepth(20);
+          this.tweens.add({ targets: t, scale: 0.1, alpha: 0, duration: 200, onComplete: () => t.destroy() });
+        },
       });
 
-      const orb = this.add.circle(this.petBaseX + 30, this.petBaseY - 8, hitZone === 'CRITICAL' ? 14 : 10, sp.projHex).setDepth(20);
       this.tweens.add({
         targets: orb,
         x: this.enemyBaseX,
-        y: this.enemyBaseY - 8,
+        y: this.enemyBaseY - 10,
         duration: 240,
         onComplete: () => {
+          trailEvent.remove(false);
           orb.destroy();
-          this.cameras.main.shake(140, hitZone === 'CRITICAL' ? 0.012 : 0.007);
-          this.tweens.add({
-            targets: this.enemyWrap,
-            x: this.enemyBaseX + 12,
-            duration: 50,
-            yoyo: true,
-            repeat: 2,
-          });
+          this.cameras.main.shake(isCrit ? 190 : 130, isCrit ? 0.015 : 0.008);
+          if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.enemyBaseX, this.enemyBaseY - 10, sp.projHex, isCrit);
+
+          if (this.battleState.enemyHp <= 0) {
+            window.PetSprites.SoundFX.victory?.();
+            if (window.PetArenaFX) window.PetArenaFX.celebrateVictory(this, this.scale.width || 640, this.scale.height || 330);
+            this.tweens.add({ targets: this.enemyWrap, alpha: 0.25, angle: 25, y: this.enemyBaseY + 18, duration: 320 });
+          } else {
+            this.tweens.add({ targets: this.enemyWrap, x: this.enemyBaseX + 14, duration: 48, yoyo: true, repeat: 2 });
+          }
+
           this.drawHudBars(this.scale.width || 640);
-          const tag = hitZone === 'CRITICAL' ? `Critical -${damage}!` : hitZone === 'WEAK' ? `Weak -${damage}` : `-${damage} HP`;
-          this.spawnFloatingLabel(this.enemyBaseX, this.enemyBaseY - 46, tag, hitZone === 'CRITICAL' ? '#d97706' : '#dc2626');
-          this.time.delayedCall(280, () => {
+          const tag = isCrit ? `CRITICAL -${damage}!` : hitZone === 'WEAK' ? `Weak -${damage}` : `-${damage} HP`;
+          this.spawnFloatingLabel(this.enemyBaseX, this.enemyBaseY - 52, tag, isCrit ? '#f59e0b' : '#ef4444');
+          this.time.delayedCall(320, () => {
             if (onDone) onDone();
           });
         },
@@ -268,32 +291,22 @@
         if (onDone) onDone();
         return;
       }
-      this.tweens.add({
-        targets: this.enemyWrap,
-        x: this.enemyBaseX - 34,
-        duration: 140,
-        yoyo: true,
-      });
+      this.tweens.add({ targets: this.enemyWrap, x: this.enemyBaseX - 36, duration: 130, yoyo: true });
 
-      const orb = this.add.circle(this.enemyBaseX - 28, this.enemyBaseY - 8, 10, 0xef4444).setDepth(20);
+      const orb = this.add.circle(this.enemyBaseX - 30, this.enemyBaseY - 10, 11, 0xf43f5e).setDepth(21);
       this.tweens.add({
         targets: orb,
         x: this.petBaseX,
-        y: this.petBaseY - 8,
+        y: this.petBaseY - 10,
         duration: 240,
         onComplete: () => {
           orb.destroy();
-          this.cameras.main.shake(150, 0.01);
-          this.tweens.add({
-            targets: this.petWrap,
-            x: this.petBaseX - 10,
-            duration: 50,
-            yoyo: true,
-            repeat: 2,
-          });
+          this.cameras.main.shake(160, 0.011);
+          if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.petBaseX, this.petBaseY - 10, 0xf43f5e, false);
+          this.tweens.add({ targets: this.petWrap, x: this.petBaseX - 12, duration: 48, yoyo: true, repeat: 2 });
           this.drawHudBars(this.scale.width || 640);
-          this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 46, '-1 HP', '#e11d48');
-          this.time.delayedCall(280, () => {
+          this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 50, '-1 HP!', '#e11d48');
+          this.time.delayedCall(300, () => {
             if (onDone) onDone();
           });
         },
