@@ -3,7 +3,13 @@ import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { ApiError } from '../../utils/ApiError';
-import type { LoginInput, PlayerLoginInput, PlayerRegisterInput, RegisterInput } from './auth.schema';
+import type {
+  LoginInput,
+  PlayerLoginInput,
+  PlayerRegisterInput,
+  PlayerResetPasswordInput,
+  RegisterInput,
+} from './auth.schema';
 
 function signToken(dev: { id: string; email: string }): string {
   return jwt.sign({ email: dev.email }, env.JWT_SECRET, {
@@ -159,5 +165,46 @@ export async function loginPlayer(appId: string, input: PlayerLoginInput) {
     externalUserId: user.externalId,
     displayName: user.displayName || user.externalId,
     email: user.email || email,
+  };
+}
+
+// shortcut: verifies email + registered displayName instead of email OTP while no SMTP provider is configured, upgrade to signed email token when SMTP/Resend is added
+export async function resetPlayerPassword(appId: string, input: PlayerResetPasswordInput) {
+  const email = input.email.trim().toLowerCase();
+  const expectedName = input.name.trim().toLowerCase();
+
+  const matches = await prisma.user.findMany({
+    where: { OR: [{ email }, { externalId: email }] },
+  });
+  const verified = matches.find((u) => (u.displayName || '').trim().toLowerCase() === expectedName);
+  if (!verified) {
+    throw ApiError.unauthorized('Email atau nama lengkap tidak sesuai dengan data pendaftaran');
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, 10);
+  await prisma.user.updateMany({
+    where: { id: { in: matches.map((m) => m.id) } },
+    data: { email, passwordHash },
+  });
+
+  const appUser =
+    matches.find((m) => m.appId === appId) ??
+    (await prisma.user.upsert({
+      where: { appId_externalId: { appId, externalId: email } },
+      create: {
+        appId,
+        externalId: email,
+        email,
+        displayName: verified.displayName || input.name.trim(),
+        passwordHash,
+      },
+      update: { email, passwordHash },
+    }));
+
+  return {
+    id: appUser.id,
+    externalUserId: appUser.externalId,
+    displayName: appUser.displayName || verified.displayName || email,
+    email,
   };
 }

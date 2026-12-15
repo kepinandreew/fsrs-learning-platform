@@ -1,14 +1,22 @@
 (function () {
   const { ChefAPI, ChefSprites, ChefStudySession, ChefRecipeSession } = window;
+  const SESSION_KEY = 'bc_player_session_v1';
 
-  const PRESET_STUDENTS = Array.from({ length: 10 }, (_, i) => {
-    const n = String(i + 1).padStart(2, '0');
-    return { id: `siswa_${n}`, label: `Siswa ${n}` };
-  });
+  function loadStoredSession() {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  const savedSession = loadStoredSession();
 
   const state = {
-    userId: localStorage.getItem('bc_last_user') || 'siswa_01',
-    displayName: localStorage.getItem('bc_last_name') || 'Siswa 01',
+    authMode: 'login',
+    userId: savedSession?.userId || '',
+    displayName: savedSession?.displayName || '',
+    email: savedSession?.email || '',
     selectedRecipeId: ChefSprites.RECIPES[0].id,
     decks: [],
     selectedDeckId: '',
@@ -29,6 +37,7 @@
     sessionScore: 0,
     sessionCorrect: 0,
     sessionTotal: 0,
+    combo: 0,
     elapsedTimerRef: null,
     sessionStartMs: 0,
   };
@@ -52,36 +61,98 @@
     }
   }
 
-  function renderLoginStudents() {
-    const grid = document.getElementById('student-grid');
-    grid.innerHTML = PRESET_STUDENTS.map((s) => {
-      const active = s.id === state.userId;
-      return `<button type="button" data-uid="${s.id}" data-uname="${s.label}"
-        class="px-3 py-2 rounded-xl border-2 text-xs font-bold ${
-          active ? 'border-orange-600 bg-orange-50 text-orange-950' : 'border-slate-200 bg-white text-slate-700'
-        }">${s.label}<div class="text-[10px] font-normal text-slate-400">${s.id}</div></button>`;
-    }).join('');
+  function setAuthMessage(msg, isSuccess) {
+    const el = document.getElementById('auth-msg');
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = msg;
+    el.className = isSuccess
+      ? 'px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800'
+      : 'px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 border border-rose-200 text-rose-700';
+  }
 
-    grid.querySelectorAll('button[data-uid]').forEach((b) => {
-      b.addEventListener('click', () => {
-        state.userId = b.getAttribute('data-uid');
-        state.displayName = b.getAttribute('data-uname');
-        document.getElementById('input-student-id').value = state.userId;
-        document.getElementById('input-student-name').value = state.displayName;
-        renderLoginStudents();
-      });
-    });
+  function setAuthMode(mode) {
+    state.authMode = mode;
+    setAuthMessage(null);
+    const tabLogin = document.getElementById('tab-auth-login');
+    const tabReg = document.getElementById('tab-auth-register');
+    const nameWrap = document.getElementById('auth-name-wrap');
+    const nameInput = document.getElementById('auth-name');
+    const nameLabel = document.getElementById('auth-name-label');
+    const passLabel = document.getElementById('auth-pass-label');
+    const submitBtn = document.getElementById('btn-auth-submit');
+    const forgotBtn = document.getElementById('btn-forgot-toggle');
+
+    const activeCls = 'py-2 rounded-lg text-xs font-extrabold transition-colors bg-white text-orange-950 shadow-sm';
+    const idleCls = 'py-2 rounded-lg text-xs font-extrabold transition-colors text-slate-600';
+    tabLogin.className = mode === 'login' ? activeCls : idleCls;
+    tabReg.className = mode === 'register' ? activeCls : idleCls;
+
+    const needName = mode === 'register' || mode === 'reset';
+    nameWrap.classList.toggle('hidden', !needName);
+    nameInput.required = needName;
+    nameLabel.textContent = mode === 'reset' ? 'Nama Lengkap (sesuai saat mendaftar)' : 'Nama Lengkap';
+    passLabel.textContent = mode === 'reset' ? 'Kata Sandi Baru (min. 4 karakter)' : 'Kata Sandi';
+
+    submitBtn.textContent =
+      mode === 'login'
+        ? 'Masuk ke Dapur'
+        : mode === 'register'
+          ? 'Daftar & Mulai Memasak'
+          : 'Simpan Kata Sandi Baru';
+    forgotBtn.textContent = mode === 'reset' ? 'Kembali ke halaman Masuk' : 'Lupa kata sandi?';
+  }
+
+  function renderAuthHero() {
+    const hero = document.getElementById('auth-hero-chef');
+    if (!hero) return;
+    const cakes = ChefSprites.RECIPES.slice(0, 2)
+      .map((r) => `<div>${ChefSprites.renderCakeSvg(r.id, 46)}</div>`)
+      .join('');
+    hero.innerHTML = `<div>${ChefSprites.renderChefSvg('happy', 64)}</div>${cakes}`;
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    setAuthMessage(null);
+    setError(null);
+
+    const name = document.getElementById('auth-name').value.trim();
+    const email = document.getElementById('auth-email').value.trim().toLowerCase();
+    const password = document.getElementById('auth-password').value;
+    const btn = document.getElementById('btn-auth-submit');
+
+    btn.disabled = true;
+    try {
+      let player;
+      if (state.authMode === 'register') {
+        player = await ChefAPI.registerPlayer({ name, email, password });
+      } else if (state.authMode === 'reset') {
+        player = await ChefAPI.resetPlayerPassword({ email, name, newPassword: password });
+        setAuthMessage('Kata sandi berhasil diperbarui! Membuka dapur...', true);
+      } else {
+        player = await ChefAPI.loginPlayer({ email, password });
+      }
+
+      state.userId = player.externalUserId || email;
+      state.displayName = player.displayName || name || email;
+      state.email = player.email || email;
+      localStorage.setItem(
+        SESSION_KEY,
+        JSON.stringify({ userId: state.userId, displayName: state.displayName, email: state.email }),
+      );
+      await enterKitchenMenu();
+    } catch (err) {
+      setAuthMessage(err.message || 'Gagal memproses akun siswa.', false);
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function enterKitchenMenu() {
-    const uid = document.getElementById('input-student-id').value.trim();
-    const uname = document.getElementById('input-student-name').value.trim();
-    if (uid) state.userId = uid;
-    if (uname) state.displayName = uname;
-
-    localStorage.setItem('bc_last_user', state.userId);
-    localStorage.setItem('bc_last_name', state.displayName);
-
     setError(null);
     try {
       const cfg = ChefAPI.getConfig();
@@ -93,12 +164,13 @@
       await refreshDeckData();
       showScreen('screen-menu');
     } catch (err) {
+      showScreen('screen-login');
       setError(err.message || 'Server REST API belum dapat dihubungi.');
     }
   }
 
   async function refreshDeckData() {
-    if (!state.selectedDeckId) return;
+    if (!state.selectedDeckId || !state.userId) return;
     const [items, prog, due] = await Promise.all([
       ChefAPI.fetchItems(state.selectedDeckId),
       ChefAPI.fetchProgress(state.userId).catch(() => null),
@@ -117,12 +189,12 @@
   }
 
   function renderMenuScreen() {
-    document.getElementById('header-user-badge').textContent = `${state.displayName} (${state.userId})`;
+    document.getElementById('header-user-badge').textContent = state.displayName || 'Belum Masuk';
     document.getElementById('menu-chef-art').innerHTML = ChefSprites.renderChefSvg('happy', 132);
     document.getElementById('menu-points').textContent = `${state.points} pts`;
     document.getElementById('menu-exp').textContent = `${state.exp} EXP`;
     document.getElementById('menu-due-note').textContent =
-      state.dueCount > 0 ? `${state.dueCount} bahan perlu diulas hari ini` : 'Siap menghafal kosakata bahan kue';
+      state.dueCount > 0 ? `${state.dueCount} bahan perlu diulas hari ini!` : 'Siap menghafal kosakata bahan kue!';
 
     const esc = ChefAPI.escapeHtml;
     const deckSel = document.getElementById('menu-deck-select');
@@ -133,13 +205,16 @@
     recipeList.innerHTML = ChefSprites.RECIPES.map((r) => {
       const active = r.id === state.selectedRecipeId;
       return `<button type="button" data-rid="${esc(r.id)}"
-        class="p-3 rounded-xl border-2 text-left flex items-center gap-3 ${
-          active ? 'border-orange-600 bg-orange-50' : 'border-slate-200 bg-white'
+        class="p-3 rounded-xl border-2 text-left flex items-center gap-3 transition-transform ${
+          active ? 'border-orange-600 bg-orange-50 scale-[1.01]' : 'border-slate-200 bg-white hover:bg-orange-50/40'
         }">
         <div>${ChefSprites.renderCakeSvg(r.id, 52)}</div>
-        <div>
-          <div class="text-xs font-extrabold text-slate-900">${esc(r.title)}</div>
-          <div class="text-[11px] text-slate-500">${esc(r.ingredients.join(', '))}</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-extrabold text-slate-900 truncate">${esc(r.title)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[10px] font-bold shrink-0">${r.ingredients.length} Bahan</span>
+          </div>
+          <div class="text-[11px] text-slate-500 truncate">${esc(r.ingredients.join(', '))}</div>
         </div>
       </button>`;
     }).join('');
@@ -152,6 +227,17 @@
     });
   }
 
+  function handleLogout() {
+    localStorage.removeItem(SESSION_KEY);
+    state.userId = '';
+    state.displayName = '';
+    state.email = '';
+    document.getElementById('header-user-badge').textContent = 'Belum Masuk';
+    document.getElementById('auth-password').value = '';
+    setAuthMode('login');
+    showScreen('screen-login');
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const recipeCallbacks = { showScreen, setError, refreshDeckData };
     const studyCallbacks = {
@@ -160,12 +246,23 @@
       onFinished: () => ChefRecipeSession.startSession(state, recipeCallbacks),
     };
 
-    document.getElementById('input-student-id').value = state.userId;
-    document.getElementById('input-student-name').value = state.displayName;
-    renderLoginStudents();
+    renderAuthHero();
+    setAuthMode('login');
 
-    document.getElementById('btn-enter-kitchen').addEventListener('click', enterKitchenMenu);
-    document.getElementById('btn-switch-user').addEventListener('click', () => showScreen('screen-login'));
+    document.getElementById('tab-auth-login').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('tab-auth-register').addEventListener('click', () => setAuthMode('register'));
+    document.getElementById('btn-forgot-toggle').addEventListener('click', () => {
+      setAuthMode(state.authMode === 'reset' ? 'login' : 'reset');
+    });
+    document.getElementById('btn-toggle-pass').addEventListener('click', (e) => {
+      const inp = document.getElementById('auth-password');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      e.currentTarget.textContent = show ? 'Sembunyi' : 'Lihat';
+    });
+    document.getElementById('form-player-auth').addEventListener('submit', handleAuthSubmit);
+    document.getElementById('btn-switch-user').addEventListener('click', handleLogout);
+
     document.getElementById('menu-deck-select').addEventListener('change', async (e) => {
       state.selectedDeckId = e.target.value;
       await refreshDeckData();
@@ -198,6 +295,7 @@
       await refreshDeckData();
       showScreen('screen-menu');
     });
+
     const openSettings = () => {
       const cfg = ChefAPI.getConfig();
       document.getElementById('cfg-base-url').value = cfg.baseUrl;
@@ -207,7 +305,6 @@
     document.getElementById('btn-open-settings').addEventListener('click', openSettings);
     const bannerBtn = document.getElementById('btn-banner-settings');
     if (bannerBtn) bannerBtn.addEventListener('click', openSettings);
-    ChefAPI.fetchDecks().catch((err) => setError(err.message));
     document.getElementById('btn-close-settings').addEventListener('click', () => {
       document.getElementById('modal-settings').classList.add('hidden');
     });
@@ -219,5 +316,12 @@
       document.getElementById('modal-settings').classList.add('hidden');
       setError(null);
     });
+
+    if (state.userId) {
+      document.getElementById('auth-email').value = state.email;
+      enterKitchenMenu();
+    } else {
+      ChefAPI.fetchDecks().catch((err) => setError(err.message));
+    }
   });
 })();

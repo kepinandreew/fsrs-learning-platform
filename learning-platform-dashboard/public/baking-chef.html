@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Baking Chef — FSRS Educational Game</title>
+  <title>Baking Chef — Educational Cooking Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
   <link rel="stylesheet" href="./games/baking-chef/style.css" />
 </head>
 <body>
-  <header class="bg-white border-b border-orange-200 px-4 py-3">
+  <header class="bg-white/90 backdrop-blur border-b border-orange-200 px-4 py-3 sticky top-0 z-20">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
       <div class="font-display font-bold text-lg sm:text-xl text-orange-900">Baking Chef</div>
       <div class="flex items-center gap-2">
-        <span id="header-user-badge" class="text-xs font-bold text-orange-950 bg-orange-100 px-2.5 py-1 rounded-lg">Siswa</span>
-        <button id="btn-open-settings" type="button" class="btn-outline px-2.5 py-1 text-xs">Pengaturan API</button>
+        <span id="header-user-badge" class="text-xs font-bold text-orange-950 bg-orange-100 border border-orange-200 px-2.5 py-1 rounded-lg">Belum Masuk</span>
+        <button id="btn-open-settings" type="button" title="Pengaturan Server API" aria-label="Pengaturan API" class="w-8 h-8 rounded-lg border border-orange-200 bg-white hover:bg-orange-50 text-orange-700 text-sm font-bold grid place-items-center">&#9881;</button>
       </div>
     </div>
   </header>
@@ -25,82 +25,96 @@
       <button id="btn-banner-settings" type="button" class="underline shrink-0 text-rose-800 hover:text-rose-950">Pengaturan API</button>
     </div>
 
-    <!-- Layar 1: Pilih Profil Siswa -->
-    <section id="screen-login" class="chef-card p-5 sm:p-6 space-y-4">
-      <div>
-        <h1 class="text-xl font-bold text-orange-950">Selamat Datang di Dapur Baking Chef</h1>
-        <p class="text-xs text-slate-500 mt-0.5">Pilih namamu lalu masuk ke dapur untuk meracik kue lezat!</p>
+    <!-- Layar 1: Masuk / Daftar Baru / Lupa Kata Sandi -->
+    <section id="screen-login" class="chef-card max-w-lg mx-auto p-5 sm:p-6 space-y-4">
+      <div class="hero-bakery p-4 text-center space-y-2">
+        <div id="auth-hero-chef" class="flex items-center justify-center gap-3 chef-float"></div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Selamat Datang di Dapur Baking Chef!</h1>
+        <p class="text-xs text-orange-50">Hafalkan kosakata bahan makanan Bahasa Inggris dan racik kue lezat.</p>
       </div>
 
-      <div id="student-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+      <div class="grid grid-cols-2 gap-1.5 bg-orange-50 border border-orange-100 p-1 rounded-xl">
+        <button id="tab-auth-login" type="button" class="py-2 rounded-lg text-xs font-extrabold transition-colors bg-white text-orange-950 shadow-sm">Masuk</button>
+        <button id="tab-auth-register" type="button" class="py-2 rounded-lg text-xs font-extrabold transition-colors text-slate-600">Daftar Baru</button>
+      </div>
 
-      <details class="text-xs">
-        <summary class="cursor-pointer font-bold text-orange-700 hover:underline select-none">
-          Pakai ID / nama lain
-        </summary>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ID Siswa</label>
-            <input id="input-student-id" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Tampilan</label>
-            <input id="input-student-name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+      <div id="auth-msg" class="hidden px-3 py-2 rounded-xl text-xs font-bold"></div>
+
+      <form id="form-player-auth" class="space-y-3">
+        <div id="auth-name-wrap" class="hidden">
+          <label id="auth-name-label" for="auth-name" class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+          <input id="auth-name" type="text" placeholder="Contoh: Siti Aminah" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-orange-600" />
+        </div>
+
+        <div>
+          <label for="auth-email" class="block text-xs font-bold text-slate-700 mb-1">Alamat Email</label>
+          <input id="auth-email" type="email" required placeholder="nama@email.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-orange-600" />
+        </div>
+
+        <div>
+          <label id="auth-pass-label" for="auth-password" class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+          <div class="relative">
+            <input id="auth-password" type="password" required minlength="4" placeholder="Minimal 4 karakter" class="w-full px-3 py-2.5 pr-16 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-orange-600" />
+            <button id="btn-toggle-pass" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-orange-700 hover:underline">Lihat</button>
           </div>
         </div>
-      </details>
 
-      <button id="btn-enter-kitchen" type="button" class="btn-warm w-full py-3 text-base">Masuk ke Dapur</button>
+        <button id="btn-auth-submit" type="submit" class="btn-warm w-full py-3 text-base">Masuk ke Dapur</button>
+      </form>
+
+      <div class="text-center pt-1">
+        <button id="btn-forgot-toggle" type="button" class="text-xs font-bold text-orange-700 hover:underline">Lupa kata sandi?</button>
+      </div>
     </section>
 
     <!-- Layar 2: Menu Pemilihan Resep & Deck -->
     <section id="screen-menu" class="hidden grid grid-cols-1 md:grid-cols-12 gap-4">
       <div class="md:col-span-5 chef-card p-5 space-y-3 text-center">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase text-amber-800">Profil Koki</span>
-          <button id="btn-switch-user" type="button" class="btn-outline px-2.5 py-1 text-xs">Ganti Siswa</button>
+          <span class="text-xs font-extrabold uppercase text-orange-800">Profil Koki Muda</span>
+          <button id="btn-switch-user" type="button" class="btn-outline px-3 py-1 text-xs">Keluar Akun</button>
         </div>
-        <div id="menu-chef-art" class="flex justify-center"></div>
+        <div id="menu-chef-art" class="flex justify-center chef-float"></div>
         <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 font-extrabold text-amber-900" id="menu-points">0 pts</div>
-          <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 font-extrabold text-amber-900" id="menu-exp">0 EXP</div>
+          <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200 font-extrabold text-orange-950" id="menu-points">0 pts</div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 font-extrabold text-amber-950" id="menu-exp">0 EXP</div>
         </div>
         <div class="text-left pt-1">
-          <label class="block text-xs font-bold text-slate-600 mb-1">Deck Materi</label>
+          <label for="menu-deck-select" class="block text-xs font-bold text-slate-600 mb-1">Topik Bahan Makanan</label>
           <select id="menu-deck-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></select>
-          <p id="menu-due-note" class="text-xs font-bold text-amber-700 mt-2"></p>
+          <p id="menu-due-note" class="text-xs font-bold text-orange-700 mt-2"></p>
         </div>
       </div>
 
       <div class="md:col-span-7 chef-card p-5 space-y-4">
-        <h2 class="text-sm font-extrabold text-amber-950">Pilih Resep Kue</h2>
+        <h2 class="text-base font-bold text-orange-950">Pilih Resep Kue</h2>
         <div id="recipe-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
           <button id="btn-start-study" type="button" class="btn-warm py-3 text-xs sm:text-sm">
-            1. Hafal Bahan Kue (Flashcard)
+            Hafal Bahan Kue (Flashcard)
           </button>
           <button id="btn-start-cooking" type="button" class="btn-outline py-3 text-xs sm:text-sm">
-            2. Evaluasi Urutan Resep (Kuis)
+            Mulai Meracik Resep (Kuis)
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Layar 3: Sesi Latihan Kosakata Bahan (Flashcard FSRS) -->
+    <!-- Layar 3: Sesi Latihan Kosakata Bahan -->
     <section id="screen-study" class="hidden chef-card p-5 space-y-4 max-w-xl mx-auto">
       <div class="flex items-center justify-between gap-3">
         <button id="btn-study-back" type="button" class="btn-outline px-3 py-1 text-xs">Menu</button>
-        <span id="study-counter" class="text-xs font-extrabold text-amber-900">Bahan 1 / 5</span>
+        <span id="study-counter" class="text-xs font-extrabold text-orange-950">Bahan 1 / 5</span>
       </div>
-      <div class="w-full h-2.5 bg-amber-100 rounded-full overflow-hidden">
+      <div class="w-full h-2.5 bg-orange-100 rounded-full overflow-hidden">
         <div id="study-bar" class="h-full bg-orange-600 transition-all" style="width: 0%"></div>
       </div>
 
       <div class="rounded-2xl border-2 border-orange-200 bg-orange-50/50 p-6 text-center min-h-[210px] flex flex-col items-center justify-center gap-3 relative">
         <button id="btn-study-speak" type="button" class="absolute top-3 right-3 btn-outline px-2.5 py-1 text-xs">Suara</button>
         <img id="study-img" alt="" class="hidden max-h-24 rounded-xl object-contain" />
-        <div id="study-front" class="text-3xl font-extrabold text-amber-950">-</div>
-        <div id="study-back-wrap" class="hidden pt-3 border-t border-amber-200 w-full">
+        <div id="study-front" class="text-3xl font-extrabold text-orange-950">-</div>
+        <div id="study-back-wrap" class="hidden pt-3 border-t border-orange-200 w-full">
           <div id="study-back" class="text-xl font-bold text-emerald-700">-</div>
         </div>
       </div>
@@ -108,20 +122,23 @@
       <button id="btn-study-reveal" type="button" class="btn-warm w-full py-3 text-sm">Lihat Arti Bahan</button>
 
       <div id="study-rate-row" class="hidden grid grid-cols-4 gap-2 text-center">
-        <button type="button" data-rate="AGAIN" class="rate-btn rate-again text-xs">Again<div id="bc-iv-again" class="text-[10px]">1 mnt</div></button>
-        <button type="button" data-rate="HARD" class="rate-btn rate-hard text-xs">Hard<div id="bc-iv-hard" class="text-[10px]">5 mnt</div></button>
-        <button type="button" data-rate="GOOD" class="rate-btn rate-good text-xs">Good<div id="bc-iv-good" class="text-[10px]">1 hari</div></button>
-        <button type="button" data-rate="EASY" class="rate-btn rate-easy text-xs">Easy<div id="bc-iv-easy" class="text-[10px]">3 hari</div></button>
+        <button type="button" data-rate="AGAIN" class="rate-btn rate-again text-xs">Ulangi<div id="bc-iv-again" class="text-[10px]">1 mnt</div></button>
+        <button type="button" data-rate="HARD" class="rate-btn rate-hard text-xs">Sulit<div id="bc-iv-hard" class="text-[10px]">5 mnt</div></button>
+        <button type="button" data-rate="GOOD" class="rate-btn rate-good text-xs">Hafal<div id="bc-iv-good" class="text-[10px]">1 hari</div></button>
+        <button type="button" data-rate="EASY" class="rate-btn rate-easy text-xs">Mudah!<div id="bc-iv-easy" class="text-[10px]">3 hari</div></button>
       </div>
     </section>
 
-    <!-- Layar 4: Sesi Evaluasi Resep (Phaser.js Kitchen — Sesuai Mockup Gambar 3 Proposal) -->
+    <!-- Layar 4: Sesi Evaluasi Resep (Phaser.js Kitchen) -->
     <section id="screen-kitchen" class="hidden space-y-3">
-      <div class="chef-card px-4 py-2.5 flex items-center justify-between text-xs font-extrabold text-amber-950">
+      <div class="chef-card px-4 py-2.5 flex items-center justify-between text-xs font-extrabold text-orange-950 gap-2">
         <span id="kitchen-elapsed" class="font-mono">00:00</span>
-        <span>BAKING CHEF</span>
+        <div class="flex items-center gap-2">
+          <span>DAPUR BAKING CHEF</span>
+          <span id="kitchen-combo-badge" class="hidden px-2 py-0.5 rounded-full bg-orange-100 border border-orange-300 text-orange-800 text-[11px] font-extrabold">Streak x2!</span>
+        </div>
         <div class="flex items-center gap-3">
-          <span id="kitchen-score-badge">SCORE: 0 pts</span>
+          <span id="kitchen-score-badge">0 pts</span>
           <button id="btn-kitchen-back" type="button" class="text-slate-500 hover:text-rose-600">Menu</button>
         </div>
       </div>
@@ -129,8 +146,8 @@
       <div id="phaser-kitchen-canvas"></div>
 
       <div class="chef-card p-4 sm:p-5">
-        <div id="kitchen-step-label" class="text-xs font-bold text-amber-700 mb-1">Langkah Resep 1 / 5</div>
-        <h2 id="kitchen-question" class="text-base sm:text-lg font-extrabold text-amber-950 mb-3">What ingredient is next?</h2>
+        <div id="kitchen-step-label" class="text-xs font-bold text-orange-700 mb-1">Langkah Resep 1 / 5</div>
+        <h2 id="kitchen-question" class="text-base sm:text-lg font-bold text-orange-950 mb-3">What ingredient is next?</h2>
         <div id="kitchen-choices" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         <div id="kitchen-feedback" class="hidden"></div>
       </div>
@@ -138,8 +155,8 @@
 
     <!-- Layar 5: Ringkasan Resep Selesai -->
     <section id="screen-summary" class="hidden chef-card p-6 text-center space-y-4">
-      <div id="sum-cake-art" class="flex justify-center"></div>
-      <h2 id="sum-recipe-title" class="text-xl font-extrabold text-amber-950">Resep Selesai!</h2>
+      <div id="sum-cake-art" class="flex justify-center chef-float"></div>
+      <h2 id="sum-recipe-title" class="text-2xl font-bold text-orange-950">Resep Selesai!</h2>
       <p id="sum-stats" class="text-sm text-slate-600"></p>
       <button id="btn-sum-menu" type="button" class="btn-warm px-6 py-2.5 text-sm">Kembali ke Menu Dapur</button>
     </section>
@@ -148,7 +165,7 @@
   <!-- Modal Pengaturan API -->
   <div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/50 flex items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 space-y-3">
-      <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Koneksi REST API</h3>
+      <h3 class="text-sm font-bold text-slate-900">Pengaturan Koneksi REST API</h3>
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Base URL Server</label>
         <input id="cfg-base-url" type="url" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />

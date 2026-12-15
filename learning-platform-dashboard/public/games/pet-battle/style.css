@@ -7,7 +7,12 @@
 body {
   margin: 0;
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  background: #eef8f5;
+  background-color: #e9f7f3;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(45, 212, 191, 0.18) 0, transparent 36%),
+    radial-gradient(circle at 85% 82%, rgba(56, 189, 248, 0.16) 0, transparent 38%),
+    radial-gradient(#bfe5d7 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
   color: #132a24;
   min-height: 100vh;
 }
@@ -19,8 +24,14 @@ h1, h2, h3, .font-display {
 .game-card {
   background: #ffffff;
   border: 2px solid #bfe5d7;
-  border-radius: 18px;
-  box-shadow: 0 5px 16px rgba(13, 148, 136, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(13, 148, 136, 0.09);
+}
+
+.hero-arena {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #0284c7 100%);
+  border-radius: 16px;
+  color: #ffffff;
 }
 
 .btn-primary {
@@ -42,6 +53,11 @@ h1, h2, h3, .font-display {
 .btn-primary:active:not(:disabled) {
   transform: translateY(2px);
   border-bottom-width: 2px;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
@@ -120,9 +136,29 @@ h1, h2, h3, .font-display {
   animation: petFloat 2.4s ease-in-out infinite;
 }
 
+.anim-pop {
+  animation: popScale 0.32s ease-out;
+}
+
+.anim-shake {
+  animation: shakeX 0.34s ease-in-out;
+}
+
 @keyframes petFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
+}
+
+@keyframes popScale {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
 }
 
 #phaser-battle-canvas {

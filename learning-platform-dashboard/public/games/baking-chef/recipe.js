@@ -70,6 +70,7 @@
     state.sessionScore = 0;
     state.sessionCorrect = 0;
     state.sessionTotal = 0;
+    state.combo = 0;
     state.sessionStartMs = performance.now();
 
     document.getElementById('kitchen-elapsed').textContent = '00:00';
@@ -106,7 +107,7 @@
     const wrap = document.getElementById('kitchen-choices');
     wrap.innerHTML = q.choices.map((c, idx) => `
       <button type="button" data-idx="${idx}" class="ing-btn flex items-center gap-2.5 text-sm">
-        <span class="w-7 h-7 rounded-lg bg-amber-200 text-amber-950 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
+        <span class="w-7 h-7 rounded-lg bg-orange-200 text-orange-950 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
         <span>${esc(c)}</span>
       </button>
     `).join('');
@@ -143,16 +144,25 @@
       const fb = document.getElementById('kitchen-feedback');
       fb.classList.remove('hidden');
 
+      const comboEl = document.getElementById('kitchen-combo-badge');
       if (res.isCorrect) {
         ChefSprites.SoundFX.good();
         state.sessionCorrect += 1;
+        state.combo = (state.combo || 0) + 1;
+        if (comboEl) {
+          comboEl.textContent = `Streak x${state.combo}!`;
+          comboEl.classList.toggle('hidden', state.combo < 2);
+        }
+        buttons.forEach((b) => {
+          if (Number(b.getAttribute('data-idx')) === selectedIndex) b.classList.add('anim-pop');
+        });
         const pts = Math.round((res.score || 100) * 0.25);
         state.points += pts;
         state.exp += 15;
         state.sessionScore += pts;
 
-        fb.textContent = `Tepat! Bahan dimasukkan ke adonan (+${pts} pts). ${res.explanation || ''}`;
-        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
+        fb.textContent = `Tepat sekali! Bahan dimasukkan ke adonan (+${pts} pts). ${res.explanation || ''}`;
+        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 anim-pop';
 
         state.stepIndex += 1;
         syncKitchenScene(state, 'happy', state.stepIndex >= state.recipeSteps.length);
@@ -164,8 +174,13 @@
         }
       } else {
         ChefSprites.SoundFX.wrong();
+        state.combo = 0;
+        if (comboEl) comboEl.classList.add('hidden');
+        buttons.forEach((b) => {
+          if (Number(b.getAttribute('data-idx')) === selectedIndex) b.classList.add('anim-shake');
+        });
         fb.textContent = `Belum tepat. Jawaban benar: "${q.choices[res.correctIndex]}". ${res.explanation || ''}`;
-        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700';
+        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 anim-shake';
         syncKitchenScene(state, 'oops', false);
         state.stepIndex += 1;
         setTimeout(() => renderStep(state, callbacks), 1100);

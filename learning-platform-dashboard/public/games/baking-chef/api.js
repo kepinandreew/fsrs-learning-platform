@@ -231,6 +231,30 @@
     return res.data;
   }
 
+  async function registerPlayer(payload) {
+    const res = await apiFetch('/api/auth/player/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  }
+
+  async function loginPlayer(payload) {
+    const res = await apiFetch('/api/auth/player/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  }
+
+  async function resetPlayerPassword(payload) {
+    const res = await apiFetch('/api/auth/player/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  }
+
   window.ChefAPI = {
     DEFAULT_BAKING_DECK_ID,
     escapeHtml,
@@ -239,6 +263,9 @@
     normalizeMediaUrl,
     bindSafeCardImage,
     preloadDeckMedia,
+    registerPlayer,
+    loginPlayer,
+    resetPlayerPassword,
     fetchDecks,
     fetchItems,
     fetchDueQueue,

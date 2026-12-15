@@ -28,7 +28,8 @@ Semua respons JSON memakai amplop standar:
 | `POST` | `/api/auth/developer/login` | - | Login developer, mengembalikan token JWT |
 | `GET` | `/api/auth/developer/me` | `Bearer JWT` | Profil developer aktif |
 | `POST` | `/api/auth/player/register` | `X-API-Key` | Registrasi akun siswa/pemain pada game klien |
-| `POST` | `/api/auth/player/login` | `X-API-Key` | Login akun siswa/pemain pada game klien |
+| `POST` | `/api/auth/player/login` | `X-API-Key` | Login akun siswa/pemain pada game klien (mendukung lintas-game) |
+| `POST` | `/api/auth/player/reset-password` | `X-API-Key` | Reset kata sandi siswa dengan verifikasi email & nama lengkap terdaftar |
 
 ---
 

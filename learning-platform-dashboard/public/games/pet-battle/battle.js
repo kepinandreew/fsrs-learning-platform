@@ -73,6 +73,7 @@
     state.sessionExp = 0;
     state.sessionCorrect = 0;
     state.sessionTotal = 0;
+    state.combo = 0;
     state.startStage = PetSprites.getEvolutionStage(state.exp).stage;
 
     callbacks.showScreen('screen-battle');
@@ -110,7 +111,7 @@
     const choiceWrap = document.getElementById('battle-choices');
     choiceWrap.innerHTML = q.choices.map((txt, idx) => `
       <button type="button" data-idx="${idx}" class="choice-btn flex items-center gap-2.5 text-sm">
-        <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
+        <span class="w-7 h-7 rounded-lg bg-teal-100 text-teal-800 grid place-items-center text-xs font-extrabold shrink-0">${letters[idx] || idx + 1}</span>
         <span>${esc(txt)}</span>
       </button>
     `).join('');
@@ -137,6 +138,9 @@
     state.turnBusy = true;
     PetSprites.SoundFX.wrong();
     state.sessionTotal += 1;
+    state.combo = 0;
+    const comboEl = document.getElementById('battle-combo-badge');
+    if (comboEl) comboEl.classList.add('hidden');
     state.petHp = Math.max(0, state.petHp - 1);
     syncArenaState(state);
 
@@ -183,9 +187,18 @@
       const fb = document.getElementById('battle-feedback');
       fb.classList.remove('hidden');
 
+      const comboEl = document.getElementById('battle-combo-badge');
       if (res.isCorrect) {
         PetSprites.SoundFX.hit();
         state.sessionCorrect += 1;
+        state.combo = (state.combo || 0) + 1;
+        if (comboEl) {
+          comboEl.textContent = `Combo x${state.combo}!`;
+          comboEl.classList.toggle('hidden', state.combo < 2);
+        }
+        buttons.forEach((b) => {
+          if (Number(b.getAttribute('data-idx')) === selectedIndex) b.classList.add('anim-pop');
+        });
         const stInfo = PetSprites.getEvolutionStage(state.exp);
         const hitZone = ratio >= 0.65 ? 'CRITICAL' : ratio >= 0.3 ? 'NORMAL' : 'WEAK';
         const mult = hitZone === 'CRITICAL' ? 1.35 : hitZone === 'NORMAL' ? 1.0 : 0.7;
@@ -198,8 +211,8 @@
         state.sessionPoints += pts;
         state.sessionExp += 18;
 
-        fb.textContent = `Benar! ${hitZone} Hit (-${dmg} HP Lawan, +${pts} Poin). ${res.explanation || ''}`;
-        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
+        fb.textContent = `Mantap! ${hitZone} Hit (-${dmg} HP Lawan, +${pts} Poin). ${res.explanation || ''}`;
+        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 anim-pop';
         syncArenaState(state);
         const next = () => {
           state.battleIndex += 1;
@@ -209,9 +222,14 @@
         else next();
       } else {
         PetSprites.SoundFX.wrong();
+        state.combo = 0;
+        if (comboEl) comboEl.classList.add('hidden');
+        buttons.forEach((b) => {
+          if (Number(b.getAttribute('data-idx')) === selectedIndex) b.classList.add('anim-shake');
+        });
         state.petHp = Math.max(0, state.petHp - 1);
-        fb.textContent = `Kurang tepat (-1 HP). ${res.explanation || ''}`;
-        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700';
+        fb.textContent = `Belum tepat (-1 HP). ${res.explanation || ''}`;
+        fb.className = 'mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 anim-shake';
         syncArenaState(state);
         const next = () => {
           state.battleIndex += 1;

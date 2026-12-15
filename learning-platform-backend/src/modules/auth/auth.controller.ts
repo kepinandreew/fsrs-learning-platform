@@ -31,3 +31,8 @@ export const loginPlayer = asyncHandler(async (req, res) => {
   const data = await service.loginPlayer(req.clientApp!.id, req.body);
   res.json({ success: true, data });
 });
+
+export const resetPlayerPassword = asyncHandler(async (req, res) => {
+  const data = await service.resetPlayerPassword(req.clientApp!.id, req.body);
+  res.json({ success: true, data });
+});

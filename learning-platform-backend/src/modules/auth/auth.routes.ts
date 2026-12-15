@@ -4,15 +4,28 @@ import { jwtAuth } from '../../middlewares/jwtAuth';
 import { authLimiter } from '../../middlewares/rateLimit';
 import { validate } from '../../middlewares/validate';
 import * as controller from './auth.controller';
-import { loginSchema, playerLoginSchema, playerRegisterSchema, registerSchema } from './auth.schema';
+import {
+  loginSchema,
+  playerLoginSchema,
+  playerRegisterSchema,
+  playerResetPasswordSchema,
+  registerSchema,
+} from './auth.schema';
 
 const router = Router();
 
 // --- Aplikasi client (API Key) ---
 router.get('/', apiKeyAuth, controller.verifyApiKey);
 router.post('/', apiKeyAuth, controller.verifyApiKey);
-router.post('/player/register', apiKeyAuth, validate({ body: playerRegisterSchema }), controller.registerPlayer);
-router.post('/player/login', apiKeyAuth, validate({ body: playerLoginSchema }), controller.loginPlayer);
+router.post('/player/register', apiKeyAuth, authLimiter, validate({ body: playerRegisterSchema }), controller.registerPlayer);
+router.post('/player/login', apiKeyAuth, authLimiter, validate({ body: playerLoginSchema }), controller.loginPlayer);
+router.post(
+  '/player/reset-password',
+  apiKeyAuth,
+  authLimiter,
+  validate({ body: playerResetPasswordSchema }),
+  controller.resetPlayerPassword,
+);
 
 // --- Developer Dashboard (JWT) ---
 router.post('/developer/register', authLimiter, validate({ body: registerSchema }), controller.register);
