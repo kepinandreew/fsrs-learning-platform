@@ -18,6 +18,7 @@ vi.mock('../../src/config/prisma', () => ({
       findMany: vi.fn(async () => []),
       update: vi.fn(async () => ({})),
     },
+    $queryRaw: vi.fn(async () => [{ '?column?': 1 }]),
   },
 }));
 
@@ -54,6 +55,11 @@ describe('Express HTTP Routes, OpenAPI 3.0 Docs, & Multi-Tenant Auth Middleware'
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.data.status).toBe('ok');
+
+    const dbRes = await fetch(`${baseUrl}/health?db=1`);
+    expect(dbRes.status).toBe(200);
+    const dbBody = await dbRes.json();
+    expect(dbBody.data.db).toBe('ok');
   });
 
   it('menyajikan spesifikasi OpenAPI 3.0.3 valid pada GET /api/openapi.json dan UI pada GET /api/docs', async () => {

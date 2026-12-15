@@ -4,10 +4,12 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { prisma } from './config/prisma';
 import { env } from './config/env';
 import { buildOpenApiSpec, renderApiDocsHtml } from './docs/openapi';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { apiLimiter } from './middlewares/rateLimit';
+import { asyncHandler } from './utils/asyncHandler';
 import aiRoutes from './modules/ai/ai.routes';
 import analyticsRoutes from './modules/analytics/analytics.routes';
 import appsRoutes from './modules/apps/apps.routes';
@@ -60,9 +62,17 @@ export function createApp() {
     });
   });
 
-  app.get('/health', (_req, res) => {
-    res.json({ success: true, data: { status: 'ok', uptime: process.uptime() } });
-  });
+  app.get(
+    '/health',
+    asyncHandler(async (req, res) => {
+      const checkDb = req.query.db === '1';
+      if (checkDb) await prisma.$queryRaw`SELECT 1`;
+      res.json({
+        success: true,
+        data: { status: 'ok', uptime: process.uptime(), ...(checkDb ? { db: 'ok' } : {}) },
+      });
+    }),
+  );
 
   app.get('/api', (_req, res) => {
     res.json({ success: true, data: { service: 'FSRS-5 Learning Platform API', status: 'ok', docs: '/api/docs' } });

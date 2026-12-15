@@ -1,0 +1,13 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping read-only health endpoint
+        run: curl -fsS --retry 2 "https://fsrs-learning-platform.vercel.app/health?db=1"
