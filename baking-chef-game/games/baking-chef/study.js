@@ -1,5 +1,5 @@
 (function () {
-  const { ChefAPI, ChefSprites } = window;
+  const { ChefAPI, ChefSprites, ChefCatalog } = window;
 
   async function startSession(state, callbacks) {
     callbacks.setError(null);
@@ -19,6 +19,7 @@
             id: full.id,
             front: full.front,
             back: full.back,
+            tags: Array.isArray(full.tags) ? full.tags : [],
             imageUrl: ChefAPI.normalizeMediaUrl(full.imageUrl, 'image'),
             audioUrl: ChefAPI.normalizeMediaUrl(full.audioUrl, 'audio'),
             preview: entry.preview || { AGAIN: '1 mnt', HARD: '5 mnt', GOOD: '1 hari', EASY: '3 hari' },
@@ -33,6 +34,12 @@
       }
 
       state.studyIndex = 0;
+      state.studyReviewedCount = 0;
+      state.studyCoinsEarned = 0;
+      state.studyBoostEarned = 0;
+      document.getElementById('study-active-wrap').classList.remove('hidden');
+      document.getElementById('study-complete-box').classList.add('hidden');
+
       callbacks.showScreen('screen-study');
       renderCard(state, callbacks);
     } catch (err) {
@@ -40,9 +47,18 @@
     }
   }
 
-  function renderCard(state, callbacks) {
+  function revealCard(state) {
+    const flipEl = document.getElementById('study-flip-card');
+    if (!flipEl || flipEl.classList.contains('is-flipped')) return;
+    window.ChefAudio?.SFX?.flip();
+    flipEl.classList.add('is-flipped');
+    document.getElementById('btn-study-reveal').classList.add('hidden');
+    document.getElementById('study-rate-row').classList.remove('hidden');
+  }
+
+  function renderCard(state) {
     if (state.studyIndex >= state.studyQueue.length) {
-      callbacks.onFinished();
+      finishStudySession(state);
       return;
     }
     const card = state.studyQueue[state.studyIndex];
@@ -53,11 +69,19 @@
       `Bahan ${state.studyIndex + 1} / ${state.studyQueue.length}`;
     document.getElementById('study-bar').style.width =
       `${Math.round((state.studyIndex / state.studyQueue.length) * 100)}%`;
+    document.getElementById('study-boost-pill').textContent =
+      `✨ Boost ${state.clientState.flavorBoost}%`;
+
+    const tagLabel = (card.tags && card.tags[0]) ? card.tags[0] : 'Ingredient';
+    document.getElementById('study-tag').textContent = tagLabel;
 
     ChefAPI.bindSafeCardImage(document.getElementById('study-img'), card.imageUrl);
     document.getElementById('study-front').textContent = card.front;
+    document.getElementById('study-back-front').textContent = card.front;
     document.getElementById('study-back').textContent = card.back;
-    document.getElementById('study-back-wrap').classList.add('hidden');
+
+    const flipEl = document.getElementById('study-flip-card');
+    flipEl.classList.remove('is-flipped');
     document.getElementById('btn-study-reveal').classList.remove('hidden');
     document.getElementById('study-rate-row').classList.add('hidden');
 
@@ -74,8 +98,8 @@
     state.studyBusy = true;
 
     const responseTimeMs = Math.round(performance.now() - state.studyStartMs);
-    if (rating === 'AGAIN') ChefSprites.SoundFX.wrong();
-    else ChefSprites.SoundFX.good();
+    if (rating === 'AGAIN') window.ChefAudio?.SFX?.wrong();
+    else window.ChefAudio?.SFX?.good();
 
     try {
       await ChefAPI.submitReview({
@@ -87,18 +111,29 @@
       });
 
       const gain = rating === 'EASY' ? 14 : rating === 'GOOD' ? 10 : 6;
+      const coinGain = rating === 'EASY' ? 6 : rating === 'GOOD' ? 4 : 2;
+      const boostGain = rating === 'AGAIN' ? 10 : 20;
+
       state.points += gain;
       state.exp += 10;
+      state.clientState.coins += coinGain;
+      state.clientState.flavorBoost = Math.min(100, (state.clientState.flavorBoost || 0) + boostGain);
+      state.studyReviewedCount += 1;
+      state.studyCoinsEarned += coinGain;
+      state.studyBoostEarned += boostGain;
 
+      const rank = ChefCatalog.getRankForExp(state.exp);
       await ChefAPI.saveProgress({
         externalUserId: state.userId,
         displayName: state.displayName,
         deckId: state.selectedDeckId,
         points: state.points,
         exp: state.exp,
-        level: Math.max(1, Math.floor(state.exp / 120) + 1),
-        clientState: { game: 'baking-chef', lastRecipe: state.selectedRecipeId },
+        level: rank.level,
+        clientState: { ...state.clientState, lastRecipe: state.selectedRecipeId },
       }).catch(() => null);
+
+      callbacks.syncHud?.();
 
       if (rating === 'AGAIN' && !card._retried) {
         state.studyQueue.push({ ...card, _retried: true });
@@ -107,12 +142,22 @@
       setTimeout(() => {
         state.studyIndex += 1;
         renderCard(state, callbacks);
-      }, 350);
+      }, 320);
     } catch (err) {
       state.studyBusy = false;
       callbacks.setError(err.message || 'Gagal menyimpan review kartu.');
     }
   }
 
-  window.ChefStudySession = { startSession, renderCard, rateCard };
+  function finishStudySession(state) {
+    window.ChefAudio?.SFX?.boost();
+    document.getElementById('study-bar').style.width = '100%';
+    document.getElementById('study-boost-pill').textContent = `✨ Boost ${state.clientState.flavorBoost}%`;
+    document.getElementById('study-active-wrap').classList.add('hidden');
+    document.getElementById('study-complete-box').classList.remove('hidden');
+    document.getElementById('study-complete-stats').textContent =
+      `${state.studyReviewedCount} bahan dipelajari • +🪙${state.studyCoinsEarned} Koin • Flavor Boost sekarang ${state.clientState.flavorBoost}%!`;
+  }
+
+  window.ChefStudySession = { startSession, renderCard, revealCard, rateCard };
 })();

@@ -1,138 +1,218 @@
 (function () {
-  function drawKitchenRoom(bgG, counterG, w, h, counterY) {
-    bgG.clear();
-    // Dinding krem hangat dengan garis wallpaper bakery lembut
-    bgG.fillStyle(0xfff7ed, 1);
-    bgG.fillRect(0, 0, w, counterY);
-    bgG.lineStyle(2, 0xffedd5, 1);
-    for (let x = 28; x < w; x += 44) {
-      bgG.lineBetween(x, 0, x, counterY);
+  function buildAmbientSteam(scene, layer, w, h, counterY) {
+    layer.removeAll(true);
+    // Uap hangat mengepul dari oven pink di kiri & area mangkuk
+    const ovenX = Math.max(42, Math.round(w * 0.16));
+    const ovenY = Math.round(h * 0.48);
+    for (let i = 0; i < 4; i++) {
+      const puff = scene.add.circle(ovenX + (i - 1.5) * 9, ovenY - i * 8, 5 + i * 1.8, 0xffffff, 0.42);
+      layer.add(puff);
+      scene.tweens.add({
+        targets: puff,
+        y: puff.y - 28,
+        alpha: 0.04,
+        scale: 1.45,
+        duration: 1600 + i * 280,
+        repeat: -1,
+        ease: 'Sine.easeOut',
+      });
     }
 
-    // Panel kayu bawah dinding (wainscoting)
-    bgG.fillStyle(0xfed7aa, 0.7);
-    bgG.fillRect(0, counterY - 36, w, 36);
-    bgG.lineStyle(2, 0xfdba74, 1);
-    bgG.lineBetween(0, counterY - 36, w, counterY - 36);
-
-    // Jendela dapur cerah di kanan-tengah
-    const winW = Math.min(92, Math.round(w * 0.16));
-    const winX = Math.round(w * 0.82) - Math.round(winW / 2);
-    const winY = Math.round(h * 0.14);
-    bgG.fillStyle(0xbae6fd, 1);
-    bgG.fillRoundedRect(winX, winY, winW, 68, 8);
-    bgG.fillStyle(0xffffff, 0.85);
-    bgG.fillEllipse(winX + winW * 0.45, winY + 24, 38, 14);
-    bgG.lineStyle(4, 0xd97706, 1);
-    bgG.strokeRoundedRect(winX, winY, winW, 68, 8);
-    bgG.lineBetween(winX + winW / 2, winY, winX + winW / 2, winY + 68);
-    bgG.lineBetween(winX, winY + 34, winX + winW, winY + 34);
-
-    // Oven bakery menyala di kiri belakang
-    const ovW = Math.min(104, Math.round(w * 0.19));
-    const ovX = Math.max(16, Math.round(w * 0.06));
-    const ovY = counterY - 76;
-    bgG.fillStyle(0x334155, 1);
-    bgG.fillRoundedRect(ovX, ovY, ovW, 76, 8);
-    bgG.fillStyle(0xf97316, 0.9);
-    bgG.fillRoundedRect(ovX + 12, ovY + 22, ovW - 24, 38, 5);
-    bgG.fillStyle(0xfef08a, 0.7);
-    bgG.fillRoundedRect(ovX + 18, ovY + 30, ovW - 36, 22, 4);
-    bgG.fillStyle(0x94a3b8, 1);
-    [0.25, 0.5, 0.75].forEach((k) => bgG.fillCircle(ovX + ovW * k, ovY + 11, 3.5));
-
-    // Rak kayu kiri & kanan lengkap dengan toples bahan kue warna-warni
-    const shelfY = Math.round(h * 0.3);
-    const shelfW = Math.min(140, Math.round(w * 0.24));
-    bgG.fillStyle(0xb45309, 1);
-    bgG.fillRoundedRect(18, shelfY, shelfW, 8, 4);
-    bgG.fillRoundedRect(w - 18 - shelfW, shelfY, shelfW, 8, 4);
-
-    // Toples di rak kiri (Tepung, Gula, Cokelat)
-    const jarsLeft = [0xf8fafc, 0xfef08a, 0x78350f];
-    jarsLeft.forEach((col, i) => {
-      const jx = 28 + i * Math.floor((shelfW - 26) / 3);
-      bgG.fillStyle(col, 1);
-      bgG.fillRoundedRect(jx, shelfY - 24, 20, 24, 4);
-      bgG.lineStyle(1.5, 0x92400e, 0.8);
-      bgG.strokeRoundedRect(jx, shelfY - 24, 20, 24, 4);
-      bgG.fillStyle(0xc2410c, 1);
-      bgG.fillRoundedRect(jx - 1, shelfY - 28, 22, 5, 2);
-    });
-
-    // Toples di rak kanan (Stroberi, Madu)
-    [0xfb7185, 0xf59e0b].forEach((col, i) => {
-      const jx = w - shelfW + 6 + i * 34;
-      bgG.fillStyle(col, 1);
-      bgG.fillRoundedRect(jx, shelfY - 22, 22, 22, 5);
-      bgG.fillStyle(0x78350f, 1);
-      bgG.fillRoundedRect(jx, shelfY - 26, 22, 5, 2);
-    });
-
-    // Meja dapur kayu + taplak marmer krem
-    counterG.clear();
-    counterG.fillGradientStyle(0xb45309, 0xb45309, 0x78350f, 0x78350f, 1);
-    counterG.fillRect(0, counterY, w, h - counterY);
-    counterG.fillStyle(0xffffff, 1);
-    counterG.fillRect(0, counterY, w, 15);
-    counterG.lineStyle(2.5, 0xd97706, 1);
-    counterG.lineBetween(0, counterY + 15, w, counterY + 15);
-  }
-
-  function buildSteam(scene, layer, w, counterY) {
-    layer.removeAll(true);
-    const spots = [Math.max(44, Math.round(w * 0.14)), Math.round(w * 0.5)];
-    spots.forEach((sx, idx) => {
-      for (let i = 0; i < 3; i++) {
-        const puff = scene.add.circle(sx + (i - 1) * 10, counterY - 28 - i * 12, 6 + i * 2, 0xffffff, 0.35);
-        layer.add(puff);
-        scene.tweens.add({
-          targets: puff,
-          y: puff.y - 26,
-          alpha: 0.05,
-          scale: 1.35,
-          duration: 1700 + i * 320 + idx * 200,
-          repeat: -1,
-          ease: 'Sine.easeOut',
-        });
-      }
-    });
-  }
-
-  function splashBatter(scene, x, y, isGood) {
-    const colors = isGood ? [0xfde047, 0xfdba74, 0x34d399, 0xfb7185] : [0x94a3b8, 0x64748b, 0xef4444];
-    const total = isGood ? 14 : 9;
-    for (let i = 0; i < total; i++) {
-      const ang = -Math.PI + (Math.PI * i) / Math.max(1, total - 1);
-      const dist = (isGood ? 48 : 34) + (i % 3) * 10;
-      const dot = scene.add.circle(x, y, isGood ? 4.5 : 5.5, colors[i % colors.length], 0.9).setDepth(22);
+    // Kilau debu keemasan di area jendela kanan
+    const winX = Math.round(w * 0.84);
+    const winY = Math.round(h * 0.32);
+    for (let i = 0; i < 5; i++) {
+      const mote = scene.add.circle(
+        winX + ((i * 19) % 44) - 22,
+        winY + ((i * 23) % 48) - 24,
+        2.5,
+        0xfef08a,
+        0.55,
+      );
+      layer.add(mote);
       scene.tweens.add({
-        targets: dot,
-        x: x + Math.cos(ang) * dist,
-        y: y + Math.sin(ang) * dist - (isGood ? 12 : 18),
-        scale: isGood ? 0.2 : 1.4,
-        alpha: 0,
-        duration: 460,
-        ease: 'Quad.easeOut',
-        onComplete: () => dot.destroy(),
+        targets: mote,
+        y: mote.y - 16,
+        alpha: 0.1,
+        duration: 1500 + i * 320,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
       });
     }
   }
 
+  function buildOvenGlow(scene, layer, w, h) {
+    layer.removeAll(true);
+    const ox = Math.round(w * 0.165);
+    const oy = Math.round(h * 0.50);
+    const glow = scene.add.ellipse(ox, oy, Math.max(54, w * 0.1), Math.max(38, h * 0.15), 0xfbbf24, 0.25);
+    layer.add(glow);
+    scene.tweens.add({
+      targets: glow,
+      alpha: 0.45,
+      scaleX: 1.12,
+      scaleY: 1.12,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  function splashBatter(scene, x, y, isGood, batterHex) {
+    if (isGood) {
+      const colors = [batterHex || 0xfde047, 0xff5d8f, 0x2ec4b6, 0xfbbf24, 0xffffff];
+      for (let i = 0; i < 16; i++) {
+        const ang = -Math.PI + (Math.PI * i) / 15;
+        const dist = 42 + (i % 4) * 14;
+        const node = i % 3 === 0
+          ? scene.add.star(x, y, 5, 3, 6.5, colors[i % colors.length]).setDepth(24)
+          : scene.add.circle(x, y, 4.5, colors[i % colors.length], 0.95).setDepth(24);
+        scene.tweens.add({
+          targets: node,
+          x: x + Math.cos(ang) * dist,
+          y: y + Math.sin(ang) * dist - 14,
+          scale: 0.25,
+          alpha: 0,
+          duration: 520,
+          ease: 'Quad.easeOut',
+          onComplete: () => node.destroy(),
+        });
+      }
+    } else {
+      // Kepulan tepung putih lucu saat salah
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI + (Math.PI * i) / 9;
+        const dist = 28 + (i % 3) * 12;
+        const cloud = scene.add.circle(x, y, 8 + (i % 3) * 3, 0xffffff, 0.85).setDepth(24);
+        scene.tweens.add({
+          targets: cloud,
+          x: x + Math.cos(ang) * dist,
+          y: y + Math.sin(ang) * dist - 18,
+          scale: 1.5,
+          alpha: 0,
+          duration: 520,
+          ease: 'Quad.easeOut',
+          onComplete: () => cloud.destroy(),
+        });
+      }
+    }
+  }
+
+  function playFlavorBoostFX(scene, w, h) {
+    if (!scene || !scene.scene) return;
+    const palette = [0xff5d8f, 0xffb703, 0x2ec4b6, 0x6366f1, 0xfde047];
+    for (let i = 0; i < 20; i++) {
+      const ang = (Math.PI * 2 * i) / 20;
+      const sx = w * 0.5;
+      const sy = h * 0.55;
+      const star = scene.add.star(sx, sy, 5, 4, 9, palette[i % palette.length]).setDepth(28);
+      scene.tweens.add({
+        targets: star,
+        x: sx + Math.cos(ang) * (w * 0.34),
+        y: sy + Math.sin(ang) * (h * 0.34),
+        rotation: 4,
+        alpha: 0,
+        duration: 680,
+        ease: 'Cubic.easeOut',
+        onComplete: () => star.destroy(),
+      });
+    }
+    const label = scene.add.text(w * 0.5, h * 0.42, '✨ BUMBU AJAIB AKTIF! ✨', {
+      fontFamily: 'Fredoka, Nunito, sans-serif',
+      fontSize: '18px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#c93664',
+      strokeThickness: 6,
+    }).setOrigin(0.5).setDepth(29);
+    scene.tweens.add({
+      targets: label,
+      y: label.y - 26,
+      alpha: 0,
+      duration: 950,
+      ease: 'Quad.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  function playOvenBakeSequence(scene, w, h, bowlWrap, onDone) {
+    if (!scene || !scene.scene || !bowlWrap) {
+      if (onDone) onDone();
+      return;
+    }
+    const ovenX = Math.round(w * 0.165);
+    const ovenY = Math.round(h * 0.51);
+    const origX = bowlWrap.x;
+    const origY = bowlWrap.y;
+
+    // 1. Adonan meluncur masuk ke oven
+    scene.tweens.add({
+      targets: bowlWrap,
+      x: ovenX,
+      y: ovenY,
+      scaleX: 0.35,
+      scaleY: 0.35,
+      alpha: 0,
+      duration: 420,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        // 2. Oven memancarkan cahaya hangat & badge "Memanggang..."
+        const flash = scene.add.circle(ovenX, ovenY, 44, 0xfbbf24, 0.55).setDepth(25);
+        const bakingBadge = scene.add.text(ovenX + 24, ovenY - 54, '🔥 Memanggang...', {
+          fontFamily: 'Fredoka, Nunito, sans-serif',
+          fontSize: '14px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          backgroundColor: '#ea580c',
+          padding: { x: 10, y: 4 },
+        }).setOrigin(0.5).setDepth(27);
+
+        scene.tweens.add({
+          targets: flash,
+          scale: 1.4,
+          alpha: 0.15,
+          duration: 240,
+          yoyo: true,
+          repeat: 1,
+        });
+
+        scene.time.delayedCall(680, () => {
+          flash.destroy();
+          bakingBadge.destroy();
+          window.ChefAudio?.SFX?.ovenDing();
+
+          const ding = scene.add.text(ovenX + 18, ovenY - 46, '✨ DING! Matang!', {
+            fontFamily: 'Fredoka, Nunito, sans-serif',
+            fontSize: '16px',
+            fontStyle: 'bold',
+            color: '#4a2511',
+            backgroundColor: '#fef08a',
+            padding: { x: 10, y: 4 },
+          }).setOrigin(0.5).setDepth(28);
+          scene.tweens.add({ targets: ding, y: ding.y - 22, alpha: 0, duration: 700, onComplete: () => ding.destroy() });
+
+          bowlWrap.setPosition(origX, origY).setScale(1).setAlpha(1);
+          if (onDone) onDone();
+        });
+      },
+    });
+  }
+
   function celebrateBake(scene, w, h) {
-    const palette = [0xf59e0b, 0xf43f5e, 0x10b981, 0x38bdf8, 0xa855f7];
-    for (let i = 0; i < 26; i++) {
-      const sx = w * 0.15 + ((i * 41) % Math.max(120, Math.round(w * 0.7)));
-      const conf = scene.add
-        .rectangle(sx, -10, 7, 11, palette[i % palette.length])
-        .setDepth(28)
-        .setRotation(i * 0.45);
+    const palette = [0xff5d8f, 0xffb703, 0x2ec4b6, 0x38bdf8, 0xa855f7, 0xfde047];
+    for (let i = 0; i < 34; i++) {
+      const sx = w * 0.1 + ((i * 37) % Math.max(120, Math.round(w * 0.8)));
+      const conf = i % 4 === 0
+        ? scene.add.star(sx, -12, 5, 3.5, 7, palette[i % palette.length]).setDepth(28)
+        : scene.add.rectangle(sx, -10, 8, 12, palette[i % palette.length]).setDepth(28).setRotation(i * 0.45);
       scene.tweens.add({
         targets: conf,
-        y: h + 16,
-        x: sx + ((i % 2 === 0 ? 1 : -1) * 26),
-        rotation: conf.rotation + 4,
-        duration: 920 + (i % 5) * 130,
+        y: h + 18,
+        x: sx + ((i % 2 === 0 ? 1 : -1) * 34),
+        rotation: conf.rotation + 5,
+        duration: 950 + (i % 5) * 140,
         ease: 'Quad.easeIn',
         onComplete: () => conf.destroy(),
       });
@@ -140,9 +220,11 @@
   }
 
   window.ChefKitchenFX = {
-    drawKitchenRoom,
-    buildSteam,
+    buildAmbientSteam,
+    buildOvenGlow,
     splashBatter,
+    playFlavorBoostFX,
+    playOvenBakeSequence,
     celebrateBake,
   };
 })();

@@ -231,6 +231,13 @@
     return res.data;
   }
 
+  async function fetchLeaderboard(deckId) {
+    const qs = new URLSearchParams({ limit: '20' });
+    if (deckId) qs.set('deckId', deckId);
+    const res = await apiFetch(`/api/progress/leaderboard?${qs.toString()}`);
+    return Array.isArray(res?.data?.leaderboard) ? res.data.leaderboard : [];
+  }
+
   async function registerPlayer(payload) {
     const res = await apiFetch('/api/auth/player/register', {
       method: 'POST',
@@ -273,6 +280,7 @@
     submitQuiz,
     fetchProgress,
     saveProgress,
+    fetchLeaderboard,
     preloadedAudio,
   };
 })();
