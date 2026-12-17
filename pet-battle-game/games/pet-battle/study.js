@@ -41,6 +41,15 @@
     }
   }
 
+  function revealCurrentCard() {
+    const flipEl = document.getElementById('study-flip-card');
+    if (flipEl && flipEl.classList.contains('is-flipped')) return;
+    PetSprites.SoundFX.flip();
+    if (flipEl) flipEl.classList.add('is-flipped');
+    document.getElementById('btn-reveal-card').classList.add('hidden');
+    document.getElementById('study-rating-row').classList.remove('hidden');
+  }
+
   function renderCard(state, callbacks) {
     clearInterval(state.studyTimerRef);
     const total = state.studyQueue.length;
@@ -54,11 +63,11 @@
     state.studyBusy = false;
     state.studyStartMs = performance.now();
 
-    document.getElementById('study-step-text').textContent =
-      `Kartu ${state.studyIndex + 1}/${total} (${stInfo.title})`;
-    document.getElementById('study-progress-fill').style.width =
-      `${Math.round((state.studyIndex / total) * 100)}%`;
+    document.getElementById('study-step-text').textContent = `Kartu ${state.studyIndex + 1}/${total}`;
+    document.getElementById('study-progress-fill').style.width = `${Math.round((state.studyIndex / total) * 100)}%`;
     document.getElementById('study-exp-badge').textContent = `${state.exp} EXP`;
+    const manaBadge = document.getElementById('study-mana-badge');
+    if (manaBadge) manaBadge.textContent = `⚡ Mana ${state.mana || 0}%`;
     document.getElementById('study-timer-text').textContent = '00:00';
 
     state.studyTimerRef = setInterval(() => {
@@ -68,13 +77,18 @@
       document.getElementById('study-timer-text').textContent = `${mm}:${ss}`;
     }, 500);
 
+    const flipEl = document.getElementById('study-flip-card');
+    if (flipEl) flipEl.classList.remove('is-flipped');
+
     PetBattleAPI.bindSafeCardImage(document.getElementById('study-card-img'), card.imageUrl);
     document.getElementById('study-front').textContent = card.front;
+    const backWord = document.getElementById('study-back-word');
+    if (backWord) backWord.textContent = card.front;
     document.getElementById('study-back').textContent = card.back;
-    document.getElementById('study-back-box').classList.add('hidden');
     document.getElementById('btn-reveal-card').classList.remove('hidden');
     document.getElementById('study-rating-row').classList.add('hidden');
-    document.getElementById('study-status-msg').textContent = 'Ingat arti katanya, lalu buka jawaban.';
+    document.getElementById('study-status-msg').textContent =
+      'Ketuk kartu untuk membalik 3D & kumpulkan Mana Ultimate!';
 
     document.getElementById('iv-again').textContent = card.preview?.AGAIN || '1 mnt';
     document.getElementById('iv-hard').textContent = card.preview?.HARD || '5 mnt';
@@ -82,7 +96,7 @@
     document.getElementById('iv-easy').textContent = card.preview?.EASY || '3 hari';
 
     document.getElementById('study-pet-mascot').innerHTML =
-      PetSprites.renderPetSvg(state.speciesId, stInfo.stage, 148, 'normal');
+      PetSprites.renderPetSvg(state.speciesId, stInfo.stage, 144, 'normal', state.equippedHat);
   }
 
   async function rateCard(state, rating, callbacks) {
@@ -106,17 +120,24 @@
       });
 
       const expGain = rating === 'EASY' ? 15 : rating === 'GOOD' ? 12 : rating === 'HARD' ? 8 : 5;
+      const manaGain = rating === 'AGAIN' ? 15 : 30;
       state.exp += expGain;
       state.points += expGain;
+      state.coins = (state.coins || 0) + expGain;
+      state.mana = Math.min(100, (state.mana || 0) + manaGain);
+      if (callbacks.syncTopHud) callbacks.syncTopHud();
+
+      const manaBadge = document.getElementById('study-mana-badge');
+      if (manaBadge) manaBadge.textContent = `⚡ Mana ${state.mana}%`;
 
       const stInfo = PetSprites.getEvolutionStage(state.exp);
       document.getElementById('study-pet-mascot').innerHTML =
-        PetSprites.renderPetSvg(state.speciesId, stInfo.stage, 148, rating === 'AGAIN' ? 'normal' : 'happy');
+        PetSprites.renderPetSvg(state.speciesId, stInfo.stage, 144, rating === 'AGAIN' ? 'normal' : 'happy', state.equippedHat);
 
       const c = res?.card;
-      const nextText = c?.scheduledDays > 0 ? `${c.scheduledDays} hari lagi` : `${c?.scheduledMinutes || 1} menit lagi`;
+      const nextText = c?.scheduledDays > 0 ? `${c.scheduledDays} hari lagi` : `${c?.scheduledMinutes || 1} mnt lagi`;
       document.getElementById('study-status-msg').textContent =
-        `Tersimpan ke FSRS (+${expGain} EXP) • Jadwal ulang: ${nextText}`;
+        `+${expGain} EXP & +${manaGain}% Mana! • Ulas lagi: ${nextText}`;
 
       if (rating === 'AGAIN' && !card._retried) {
         state.studyQueue.push({ ...card, _retried: true });
@@ -129,18 +150,18 @@
         points: state.points,
         exp: state.exp,
         level: stInfo.stage,
-        clientState: { game: 'pet-battle', speciesId: state.speciesId, wins: state.wins },
+        clientState: callbacks.buildClientState ? callbacks.buildClientState() : { game: 'pet-battle', speciesId: state.speciesId, wins: state.wins },
       });
 
       setTimeout(() => {
         state.studyIndex += 1;
         renderCard(state, callbacks);
-      }, 550);
+      }, 560);
     } catch (err) {
       state.studyBusy = false;
       callbacks.setError(err.message || 'Gagal menyimpan penilaian FSRS.');
     }
   }
 
-  window.PetStudySession = { startSession, renderCard, rateCard };
+  window.PetStudySession = { startSession, renderCard, rateCard, revealCurrentCard };
 })();

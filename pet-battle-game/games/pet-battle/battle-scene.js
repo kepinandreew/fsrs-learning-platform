@@ -18,6 +18,7 @@
       this.battleState = {
         speciesId: 'fire',
         stage: 1,
+        hatId: 'none',
         petName: 'Ignimon',
         enemyIdx: 0,
         enemyName: 'Slime Hutan',
@@ -37,7 +38,7 @@
       this.enemyWrap = this.add.container(0, 0).setDepth(10);
       this.ready = true;
 
-      this.petWrap.setSize(110, 110).setInteractive({ useHandCursor: true });
+      this.petWrap.setSize(115, 115).setInteractive({ useHandCursor: true });
       this.petWrap.on('pointerdown', () => this.onPetTapped());
 
       this.refreshScene();
@@ -61,8 +62,7 @@
         yoyo: true,
       });
       if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.petBaseX, this.petBaseY - 12, sp.projHex, false);
-      const msg = CHEERS[this.cheerIdx++ % CHEERS.length];
-      this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 58, msg, '#0f766e');
+      this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 58, CHEERS[this.cheerIdx++ % CHEERS.length], '#fde047');
     }
 
     setBattleState(partial) {
@@ -95,7 +95,7 @@
 
     refreshScene() {
       const w = Math.max(280, this.scale.width || 640);
-      const h = Math.max(240, this.scale.height || 330);
+      const h = Math.max(240, this.scale.height || 340);
       const horizon = Math.round(h * 0.62);
       const st = this.battleState;
 
@@ -117,18 +117,19 @@
         window.PetArenaFX.buildAmbient(this, this.ambientLayer, w, h, horizon, st.enemyIdx);
       }
 
-      const spriteSize = Math.min(132, Math.round(h * 0.43));
+      const spriteSize = Math.min(136, Math.round(h * 0.43));
+      const hat = st.hatId || 'none';
       this.petWrap.removeAll(true);
       this.petWrap.setPosition(this.petBaseX, this.petBaseY).setScale(1).setAlpha(1);
       this.mountSprite(
         this.petWrap,
-        `pb_pet_${st.speciesId}_${st.stage}`,
-        window.PetSprites.renderPetSvg(st.speciesId, st.stage, 200, 'normal'),
+        `pb_pet_${st.speciesId}_${st.stage}_${hat}`,
+        window.PetSprites.renderPetSvg(st.speciesId, st.stage, 200, 'normal', hat),
         spriteSize,
       );
 
       this.enemyWrap.removeAll(true);
-      this.enemyWrap.setPosition(this.enemyBaseX, this.enemyBaseY).setScale(1).setAlpha(st.enemyHp > 0 ? 1 : 0.35);
+      this.enemyWrap.setPosition(this.enemyBaseX, this.enemyBaseY).setScale(1).setAngle(0).setAlpha(st.enemyHp > 0 ? 1 : 0.35);
       this.mountSprite(
         this.enemyWrap,
         `pb_enemy_${st.enemyIdx}`,
@@ -162,11 +163,10 @@
       this.hudG.clear();
       this.hudLabels.removeAll(true);
       const st = this.battleState;
-      const boxW = Math.min(212, Math.floor(w * 0.41));
+      const boxW = Math.min(215, Math.floor(w * 0.41));
       const pad = 12;
 
-      // Panel HP Monster Pemain
-      this.hudG.fillStyle(0x0f172a, 0.78);
+      this.hudG.fillStyle(0x0f172a, 0.82);
       this.hudG.fillRoundedRect(pad, 10, boxW, 46, 12);
       this.hudG.lineStyle(2, 0x2dd4bf, 0.95);
       this.hudG.strokeRoundedRect(pad, 10, boxW, 46, 12);
@@ -184,7 +184,6 @@
         color: '#f8fafc',
       });
 
-      // Badge VS tengah
       const vsTxt = this.add.text(w * 0.5, 32, 'VS', {
         fontFamily: 'Fredoka, sans-serif',
         fontSize: '15px',
@@ -194,9 +193,8 @@
         strokeThickness: 4,
       }).setOrigin(0.5);
 
-      // Panel HP Lawan
       const rx = w - pad - boxW;
-      this.hudG.fillStyle(0x0f172a, 0.78);
+      this.hudG.fillStyle(0x0f172a, 0.82);
       this.hudG.fillRoundedRect(rx, 10, boxW, 46, 12);
       this.hudG.lineStyle(2, 0xfb7185, 0.95);
       this.hudG.strokeRoundedRect(rx, 10, boxW, 46, 12);
@@ -220,32 +218,61 @@
     spawnFloatingLabel(x, y, text, color) {
       const lbl = this.add.text(x, y, text, {
         fontFamily: 'Fredoka, Plus Jakarta Sans, sans-serif',
-        fontSize: '17px',
+        fontSize: '18px',
         fontStyle: 'bold',
         color: color || '#dc2626',
-        stroke: '#ffffff',
+        stroke: '#0f172a',
         strokeThickness: 4,
       }).setOrigin(0.5).setDepth(26);
 
       this.tweens.add({
         targets: lbl,
-        y: y - 42,
+        y: y - 44,
         alpha: 0,
-        duration: 800,
+        duration: 820,
         ease: 'Cubic.easeOut',
         onComplete: () => lbl.destroy(),
       });
     }
 
-    playPlayerAttack(damage, hitZone, onDone) {
+    finishEnemyHit(damage, hitZone, isUlt, onDone) {
+      this.cameras.main.shake(isUlt ? 260 : hitZone === 'CRITICAL' ? 190 : 130, isUlt ? 0.02 : 0.013);
+      if (this.battleState.enemyHp <= 0) {
+        window.PetSprites.SoundFX.victory?.();
+        if (window.PetArenaFX) window.PetArenaFX.celebrateVictory(this, this.scale.width || 640, this.scale.height || 340);
+        this.tweens.add({ targets: this.enemyWrap, alpha: 0.25, angle: 26, y: this.enemyBaseY + 18, duration: 320 });
+      } else {
+        this.tweens.add({ targets: this.enemyWrap, x: this.enemyBaseX + 15, duration: 48, yoyo: true, repeat: 2 });
+      }
+      this.drawHudBars(this.scale.width || 640);
+      const tag = isUlt ? `ULTIMATE -${damage}!!` : hitZone === 'CRITICAL' ? `CRITICAL -${damage}!` : `-${damage} HP`;
+      this.spawnFloatingLabel(this.enemyBaseX, this.enemyBaseY - 54, tag, isUlt || hitZone === 'CRITICAL' ? '#fde047' : '#fb7185');
+      this.time.delayedCall(320, () => {
+        if (onDone) onDone();
+      });
+    }
+
+    playPlayerAttack(damage, hitZone, onDone, isUltimate) {
       if (!this.ready) {
         if (onDone) onDone();
         return;
       }
       const sp = window.PetSprites.SPECIES[this.battleState.speciesId] || window.PetSprites.SPECIES.fire;
+      if (isUltimate && window.PetArenaFX?.playUltimateFX) {
+        this.tweens.add({ targets: this.petWrap, y: this.petBaseY - 24, duration: 160, yoyo: true });
+        window.PetArenaFX.playUltimateFX(
+          this,
+          sp,
+          this.scale.width || 640,
+          this.scale.height || 340,
+          { x: this.enemyBaseX, y: this.enemyBaseY },
+          () => this.finishEnemyHit(damage, hitZone, true, onDone),
+        );
+        return;
+      }
+
       const isCrit = hitZone === 'CRITICAL';
       this.tweens.add({ targets: this.petWrap, x: this.petBaseX + 38, duration: 130, yoyo: true });
-
       const orb = this.add.circle(this.petBaseX + 32, this.petBaseY - 10, isCrit ? 15 : 11, sp.projHex).setDepth(21);
       const trailEvent = this.time.addEvent({
         delay: 32,
@@ -265,23 +292,8 @@
         onComplete: () => {
           trailEvent.remove(false);
           orb.destroy();
-          this.cameras.main.shake(isCrit ? 190 : 130, isCrit ? 0.015 : 0.008);
           if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.enemyBaseX, this.enemyBaseY - 10, sp.projHex, isCrit);
-
-          if (this.battleState.enemyHp <= 0) {
-            window.PetSprites.SoundFX.victory?.();
-            if (window.PetArenaFX) window.PetArenaFX.celebrateVictory(this, this.scale.width || 640, this.scale.height || 330);
-            this.tweens.add({ targets: this.enemyWrap, alpha: 0.25, angle: 25, y: this.enemyBaseY + 18, duration: 320 });
-          } else {
-            this.tweens.add({ targets: this.enemyWrap, x: this.enemyBaseX + 14, duration: 48, yoyo: true, repeat: 2 });
-          }
-
-          this.drawHudBars(this.scale.width || 640);
-          const tag = isCrit ? `CRITICAL -${damage}!` : hitZone === 'WEAK' ? `Weak -${damage}` : `-${damage} HP`;
-          this.spawnFloatingLabel(this.enemyBaseX, this.enemyBaseY - 52, tag, isCrit ? '#f59e0b' : '#ef4444');
-          this.time.delayedCall(320, () => {
-            if (onDone) onDone();
-          });
+          this.finishEnemyHit(damage, hitZone, false, onDone);
         },
       });
     }
@@ -292,7 +304,6 @@
         return;
       }
       this.tweens.add({ targets: this.enemyWrap, x: this.enemyBaseX - 36, duration: 130, yoyo: true });
-
       const orb = this.add.circle(this.enemyBaseX - 30, this.enemyBaseY - 10, 11, 0xf43f5e).setDepth(21);
       this.tweens.add({
         targets: orb,
@@ -305,7 +316,7 @@
           if (window.PetArenaFX) window.PetArenaFX.burstImpact(this, this.petBaseX, this.petBaseY - 10, 0xf43f5e, false);
           this.tweens.add({ targets: this.petWrap, x: this.petBaseX - 12, duration: 48, yoyo: true, repeat: 2 });
           this.drawHudBars(this.scale.width || 640);
-          this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 50, '-1 HP!', '#e11d48');
+          this.spawnFloatingLabel(this.petBaseX, this.petBaseY - 50, '-1 HP!', '#fb7185');
           this.time.delayedCall(300, () => {
             if (onDone) onDone();
           });
