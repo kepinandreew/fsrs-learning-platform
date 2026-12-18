@@ -135,9 +135,9 @@ class GameStore {
       externalUserId: userId,
       displayName,
       deckId: selectedDeckId,
-      points,
-      exp,
-      level: evo.stage,
+      points: Math.max(0, Math.round(Number(points) || 0)),
+      exp: Math.max(0, Math.round(Number(exp) || 0)),
+      level: Math.max(1, Math.min(3, Math.round(evo.stage))),
       clientState: serializeSafeClientState(client),
     }).catch(() => null);
   }

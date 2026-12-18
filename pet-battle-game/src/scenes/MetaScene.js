@@ -7,7 +7,7 @@ import { gameStore } from '../core/store.js';
 import { PetBattleAPI } from '../core/api.js';
 import { gameAudio } from '../core/audio.js';
 import { createToonPanel, createGlossyButton } from '../ui/ToonWidgets.js';
-import { createPetAvatar } from '../ui/PetAvatar.js';
+import { createPetAvatar, createIslandDecor } from '../ui/PetAvatar.js';
 import { burstParticles } from '../fx/BattleFX.js';
 
 export class MetaScene extends Phaser.Scene {
@@ -110,25 +110,33 @@ export class MetaScene extends Phaser.Scene {
       pose: 'happy',
       maxSize: isPortrait ? 160 : 220,
     });
+    const previewDecor = createIslandDecor(
+      this,
+      st.client.equipped?.decor || 'decor_none',
+      previewX + (isPortrait ? -42 : 76),
+      previewY + (isPortrait ? 38 : 36),
+      isPortrait ? 0.68 : 0.78,
+    );
     const noteTxt = this.add.text(previewX + (isPortrait ? 85 : 0), previewY + (isPortrait ? 0 : 148),
-      this.note || 'Ketuk topi atau aura\nuntuk mencoba & membeli!', {
+      this.note || 'Ketuk topi, aura, atau dekorasi pulau\nuntuk mencoba & membeli!', {
         fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: PALETTE.css.toonBrown, align: 'center',
         wordWrap: { width: isPortrait ? 280 : 290 },
       }).setOrigin(0.5);
-    this.root.add([pCard, avatar, noteTxt]);
+    this.root.add([pCard, previewDecor, avatar, noteTxt]);
 
-    // Grid of Shop Items (10 items -> 2 cols in portrait, 3 cols in landscape)
-    const cols = isPortrait ? 2 : 3;
+    // Grid of Shop Items (15 items -> 3 cols portrait & landscape)
+    const cols = 3;
     const gridW = isPortrait ? Math.min(660, w - 32) : w * 0.63;
     const gx0 = isPortrait ? w / 2 - gridW / 2 : w * 0.36;
-    const gy0 = isPortrait ? 345 : 120;
-    const gap = 12;
+    const gy0 = isPortrait ? 340 : 108;
+    const gap = 10;
     const cw = Math.floor((gridW - gap * (cols - 1)) / cols);
-    const ch = isPortrait ? 86 : 110;
+    const ch = isPortrait ? 82 : 78;
 
     const owned = st.client.ownedItems || ['none'];
     const eqHat = st.client.equipped?.hat || 'none';
     const eqAura = st.client.equipped?.aura || 'aura_none';
+    const eqDecor = st.client.equipped?.decor || 'decor_none';
 
     SHOP_ITEMS.forEach((item, idx) => {
       const col = idx % cols;
@@ -138,13 +146,17 @@ export class MetaScene extends Phaser.Scene {
 
       const isFree = item.cost === 0;
       const isOwned = isFree || owned.includes(item.id);
-      const isEquipped = item.category === 'hat' ? eqHat === item.id : eqAura === item.id;
+      const isEquipped = item.category === 'hat'
+        ? eqHat === item.id
+        : item.category === 'aura'
+          ? eqAura === item.id
+          : eqDecor === item.id;
       const btnColor = isEquipped ? 'green' : isOwned ? 'blue' : 'yellow';
       const status = isEquipped ? 'Dipakai ✓' : isOwned ? 'Pakai' : `🪙 ${item.cost}`;
 
       const btn = createGlossyButton(this, {
-        x: bx, y: by, w: cw, h: Math.max(70, ch), color: btnColor,
-        label: `${item.name}\n${status}`, fontSize: isPortrait ? 15 : 16,
+        x: bx, y: by, w: cw, h: Math.max(66, ch), color: btnColor,
+        label: `${item.name}\n${status}`, fontSize: isPortrait ? 14 : 15,
         onClick: async () => {
           const curCoins = gameStore.state.client.coins || 0;
           const curOwned = [...(gameStore.state.client.ownedItems || ['none'])];
@@ -159,9 +171,10 @@ export class MetaScene extends Phaser.Scene {
             gameStore.patchClient({ coins: curCoins - item.cost, ownedItems: curOwned });
             burstParticles(this, previewX, previewY, PALETTE.actionGold, 18, 100);
           }
-          const nextEq = { ...(gameStore.state.client.equipped || { hat: 'none', aura: 'aura_none' }) };
+          const nextEq = { ...(gameStore.state.client.equipped || { hat: 'none', aura: 'aura_none', decor: 'decor_none' }) };
           if (item.category === 'hat') nextEq.hat = item.id;
-          else nextEq.aura = item.id;
+          else if (item.category === 'aura') nextEq.aura = item.id;
+          else nextEq.decor = item.id;
           gameStore.patchClient({ equipped: nextEq });
           gameAudio.playAttack(true);
           this.note = `${item.name} dipakai!`;

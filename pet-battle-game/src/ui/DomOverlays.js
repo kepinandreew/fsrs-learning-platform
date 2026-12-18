@@ -2,7 +2,14 @@
 import { PetBattleAPI } from '../core/api.js';
 import { gameStore } from '../core/store.js';
 import { gameAudio } from '../core/audio.js';
-import { listAnalyticsEvents, exportAnalyticsCsv, clearLocalAnalytics } from '../core/analytics.js';
+import {
+  listAnalyticsEvents,
+  exportAnalyticsCsv,
+  clearLocalAnalytics,
+  filterAnalyticsEvents,
+  collectAnalyticsCards,
+  getCardTimeline,
+} from '../core/analytics.js';
 import { computeHonestyReport } from '../logic/selector.js';
 
 function ensureOverlayRoot() {
@@ -150,43 +157,20 @@ function esc(v) {
 
 export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' }) {
   const cfg = PetBattleAPI.getConfig();
-  const events = await listAnalyticsEvents(gameStore.state.userId);
-  const honesty = computeHonestyReport(events);
+  const allEvents = await listAnalyticsEvents();
   const root = ensureOverlayRoot();
   root.classList.add('is-open');
 
-  const dojoRows = events.filter((e) => e.kind === 'dojo_review').slice(-25).reverse();
-  const quizRows = events.filter((e) => e.kind === 'battle_quiz').slice(-25).reverse();
-
-  const honestyStr = honesty.honestyIndexPct !== null
-    ? `${honesty.honestyIndexPct}% (${honesty.provenCount}/${honesty.totalSpotChecks} terbukti | EASY: ${honesty.byClaim.EASY.proven}/${honesty.byClaim.EASY.total}, GOOD: ${honesty.byClaim.GOOD.proven}/${honesty.byClaim.GOOD.total})`
-    : 'Belum ada spot-check (kelompok V)';
-
-  const dojoTableHtml = dojoRows.length
-    ? dojoRows.map((r) => {
-        const iv = r.scheduledDays > 0 ? `${r.scheduledDays}h` : `${r.scheduledMinutes || 1}m`;
-        return `<tr>
-          <td>${esc(r.cardFront || r.itemId)}</td>
-          <td><b>${esc(r.lastClaim)}</b>${r.retry ? ' <span class="toon-badge-retry">retry</span>' : ''}</td>
-          <td>${fmtNum(r.retrievability)}</td>
-          <td>${fmtNum(r.stabilityBefore)}→${fmtNum(r.stabilityAfter)}</td>
-          <td>${fmtNum(r.difficultyBefore, 1)}→${fmtNum(r.difficultyAfter, 1)}</td>
-          <td>${fmtNum(r.difficultyPenalty)}</td>
-          <td>${iv}</td>
-          <td>${Math.round(r.responseTimeMs || 0)}ms</td>
-        </tr>`;
-      }).join('')
-    : '<tr><td colspan="8">Belum ada log review Dojo.</td></tr>';
-
-  const quizTableHtml = quizRows.length
-    ? quizRows.map((q) => `<tr>
-        <td><b>${esc(q.group)}</b>${q.fallbackFlag ? ` (${esc(q.fallbackFlag)})` : ''}</td>
-        <td>${esc(q.lastClaim || '-')}</td>
-        <td>${q.timeout ? '⏰ Timeout' : q.isCorrect ? '✅ Benar' : '❌ Salah'}</td>
-        <td>${esc(q.hitZone || '-')}</td>
-        <td>${Math.round(q.responseTimeMs || 0)}ms / ${Math.round((q.budgetMs || 0) / 1000)}s</td>
-      </tr>`).join('')
-    : '<tr><td colspan="5">Belum ada log kuis Battle.</td></tr>';
+  const uniqueUsers = Array.from(new Set(allEvents.map((e) => e.userId).filter(Boolean)));
+  if (gameStore.state.userId && !uniqueUsers.includes(gameStore.state.userId)) {
+    uniqueUsers.unshift(gameStore.state.userId);
+  }
+  const labState = {
+    userId: gameStore.state.userId || 'ALL',
+    fromDate: '',
+    toDate: '',
+    cardKey: '',
+  };
 
   root.innerHTML = `
     <div class="toon-modal-backdrop">
@@ -197,7 +181,7 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
         </div>
         <div class="toon-tabs">
           <button type="button" id="pb-subtab-api" class="toon-tab ${initialTab === 'api' ? 'is-active' : ''}">⚙️ Koneksi API &amp; Opsi</button>
-          <button type="button" id="pb-subtab-lab" class="toon-tab ${initialTab === 'lab' ? 'is-active' : ''}">📊 FSRS Lab (${events.length})</button>
+          <button type="button" id="pb-subtab-lab" class="toon-tab ${initialTab === 'lab' ? 'is-active' : ''}">📊 FSRS Lab (${allEvents.length})</button>
         </div>
 
         <div id="pb-pane-api" class="${initialTab === 'api' ? '' : 'is-hidden'} toon-form">
@@ -229,7 +213,21 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
 
         <div id="pb-pane-lab" class="${initialTab === 'lab' ? '' : 'is-hidden'} toon-form">
           <div class="toon-lab-box">
-            <div><strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> ${honestyStr}</div>
+            <div id="pb-honesty-summary"></div>
+            <div class="toon-lab-filters">
+              <label>Pemain
+                <select id="pb-filter-user">
+                  <option value="ALL">Semua Pemain (${allEvents.length})</option>
+                  ${uniqueUsers.map((u) => `<option value="${esc(u)}" ${labState.userId === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}
+                </select>
+              </label>
+              <label>Dari Tanggal
+                <input id="pb-filter-from" type="date" value="" />
+              </label>
+              <label>Sampai Tanggal
+                <input id="pb-filter-to" type="date" value="" />
+              </label>
+            </div>
             <div class="toon-preset-row" style="margin-top:8px">
               <button type="button" id="pb-export-csv" class="toon-chip">⬇ Ekspor CSV</button>
               <button type="button" id="pb-export-json" class="toon-chip">⬇ Ekspor JSON</button>
@@ -239,11 +237,26 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
             <div id="pb-lab-msg" style="margin-top:6px;font-weight:800;color:#0F766E;"></div>
           </div>
 
+          <div class="toon-lab-box" style="background:#EFF6FF">
+            <div class="toon-table-title">🔍 Pemantau Satu Kartu (Histori FSRS + Spot-Check)</div>
+            <div class="toon-lab-filters" style="margin-top:4px;margin-bottom:6px">
+              <label>Pilih Kartu Flashcard
+                <select id="pb-card-select"></select>
+              </label>
+            </div>
+            <div class="toon-table-wrap" style="max-height:140px">
+              <table class="toon-table">
+                <thead><tr><th>Waktu</th><th>Sumber</th><th>Rate/Grup</th><th>Detail</th><th>Resp</th></tr></thead>
+                <tbody id="pb-card-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="toon-table-wrap">
             <div class="toon-table-title">Log Review Dojo (FSRS-5)</div>
             <table class="toon-table">
               <thead><tr><th>Kartu</th><th>Rate</th><th>R</th><th>S (B→A)</th><th>D (B→A)</th><th>Penalti</th><th>Intv</th><th>Resp</th></tr></thead>
-              <tbody>${dojoTableHtml}</tbody>
+              <tbody id="pb-dojo-tbody"></tbody>
             </table>
           </div>
 
@@ -251,13 +264,86 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
             <div class="toon-table-title">Log Kuis Battle (Penguji Cerdas P/V/F)</div>
             <table class="toon-table">
               <thead><tr><th>Kelompok</th><th>Klaim</th><th>Hasil</th><th>Zona</th><th>Resp / Budget</th></tr></thead>
-              <tbody>${quizTableHtml}</tbody>
+              <tbody id="pb-quiz-tbody"></tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
   `;
+
+  const getFiltered = () => filterAnalyticsEvents(allEvents, labState);
+
+  const renderLabTables = () => {
+    const filtered = getFiltered();
+    const honesty = computeHonestyReport(filtered);
+    document.getElementById('pb-subtab-lab').textContent = `📊 FSRS Lab (${filtered.length})`;
+    document.getElementById('pb-honesty-summary').innerHTML = honesty.honestyIndexPct !== null
+      ? `<strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> ${honesty.honestyIndexPct}% (${honesty.provenCount}/${honesty.totalSpotChecks} terbukti | EASY: ${honesty.byClaim.EASY.proven}/${honesty.byClaim.EASY.total}, GOOD: ${honesty.byClaim.GOOD.proven}/${honesty.byClaim.GOOD.total})`
+      : '<strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> Belum ada spot-check (kelompok V)';
+
+    const dojoRows = filtered.filter((e) => e.kind === 'dojo_review').slice(-25).reverse();
+    document.getElementById('pb-dojo-tbody').innerHTML = dojoRows.length
+      ? dojoRows.map((r) => {
+          const iv = r.scheduledDays > 0 ? `${r.scheduledDays}h` : `${r.scheduledMinutes || 1}m`;
+          return `<tr>
+            <td>${esc(r.cardFront || r.itemId)}</td>
+            <td><b>${esc(r.lastClaim)}</b>${r.retry ? ' <span class="toon-badge-retry">retry</span>' : ''}</td>
+            <td>${fmtNum(r.retrievability)}</td>
+            <td>${fmtNum(r.stabilityBefore)}→${fmtNum(r.stabilityAfter)}</td>
+            <td>${fmtNum(r.difficultyBefore, 1)}→${fmtNum(r.difficultyAfter, 1)}</td>
+            <td>${fmtNum(r.difficultyPenalty)}</td>
+            <td>${iv}</td>
+            <td>${Math.round(r.responseTimeMs || 0)}ms</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="8">Belum ada log review Dojo pada filter ini.</td></tr>';
+
+    const quizRows = filtered.filter((e) => e.kind === 'battle_quiz').slice(-25).reverse();
+    document.getElementById('pb-quiz-tbody').innerHTML = quizRows.length
+      ? quizRows.map((q) => `<tr>
+          <td><b>${esc(q.group)}</b>${q.fallbackFlag ? ` (${esc(q.fallbackFlag)})` : ''}</td>
+          <td>${esc(q.lastClaim || '-')}</td>
+          <td>${q.timeout ? '⏰ Timeout' : q.isCorrect ? '✅ Benar' : '❌ Salah'}</td>
+          <td>${esc(q.hitZone || '-')}</td>
+          <td>${Math.round(q.responseTimeMs || 0)}ms / ${Math.round((q.budgetMs || 0) / 1000)}s</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5">Belum ada log kuis Battle pada filter ini.</td></tr>';
+
+    const cards = collectAnalyticsCards(filtered);
+    if (!cards.some((c) => c.key === labState.cardKey)) {
+      labState.cardKey = cards[0]?.key || '';
+    }
+    const selEl = document.getElementById('pb-card-select');
+    selEl.innerHTML = cards.length
+      ? cards.map((c) => `<option value="${esc(c.key)}" ${c.key === labState.cardKey ? 'selected' : ''}>${esc(c.label)} (${c.count}×)</option>`).join('')
+      : '<option value="">Belum ada histori kartu</option>';
+
+    const timeline = getCardTimeline(filtered, labState.cardKey).slice().reverse();
+    document.getElementById('pb-card-tbody').innerHTML = timeline.length
+      ? timeline.map((ev) => {
+          const timeStr = (ev.ts || '').replace('T', ' ').slice(5, 19);
+          const isDojo = ev.kind === 'dojo_review';
+          const detail = isDojo
+            ? `R=${fmtNum(ev.retrievability)} S=${fmtNum(ev.stabilityBefore)}→${fmtNum(ev.stabilityAfter)}`
+            : `${ev.timeout ? '⏰ Timeout' : ev.isCorrect ? '✅ Benar' : '❌ Salah'} (${ev.hitZone || '-'})`;
+          return `<tr>
+            <td>${esc(timeStr)}</td>
+            <td>${isDojo ? '⚡ Dojo' : '⚔️ Quiz'}</td>
+            <td><b>${esc(isDojo ? ev.lastClaim : `${ev.group}/${ev.lastClaim || '-'}`)}</b></td>
+            <td>${detail}</td>
+            <td>${Math.round(ev.responseTimeMs || 0)}ms</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="5">Pilih kartu untuk melihat histori review &amp; quiz.</td></tr>';
+  };
+
+  renderLabTables();
+
+  document.getElementById('pb-filter-user').onchange = (e) => { labState.userId = e.target.value; renderLabTables(); };
+  document.getElementById('pb-filter-from').onchange = (e) => { labState.fromDate = e.target.value; renderLabTables(); };
+  document.getElementById('pb-filter-to').onchange = (e) => { labState.toDate = e.target.value; renderLabTables(); };
+  document.getElementById('pb-card-select').onchange = (e) => { labState.cardKey = e.target.value; renderLabTables(); };
 
   document.getElementById('pb-subtab-api').onclick = () => {
     document.getElementById('pb-subtab-api').classList.add('is-active');
@@ -301,8 +387,8 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
     a.download = filename;
     a.click();
   };
-  document.getElementById('pb-export-csv').onclick = async () => dl(exportAnalyticsCsv(await listAnalyticsEvents()), `pet-battle-fsrs-${Date.now()}.csv`, 'text/csv;charset=utf-8');
-  document.getElementById('pb-export-json').onclick = async () => dl(JSON.stringify(await listAnalyticsEvents(), null, 2), `pet-battle-fsrs-${Date.now()}.json`, 'application/json');
+  document.getElementById('pb-export-csv').onclick = () => dl(exportAnalyticsCsv(getFiltered()), `pet-battle-fsrs-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+  document.getElementById('pb-export-json').onclick = () => dl(JSON.stringify(getFiltered(), null, 2), `pet-battle-fsrs-${Date.now()}.json`, 'application/json');
   document.getElementById('pb-clear-log').onclick = async () => {
     await clearLocalAnalytics();
     openParentSettingsOverlay({ onSaved, initialTab: 'lab' });

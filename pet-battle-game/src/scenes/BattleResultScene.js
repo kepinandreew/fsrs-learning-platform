@@ -16,23 +16,33 @@ export class BattleResultScene extends Phaser.Scene {
     this._alive = true;
     this.result = data || {};
     this.showingEvo = Boolean(this.result.evolved);
+    this.evoUnlocked = false;
     this.chestOpened = false;
     this.chestCoins = 0;
+    this._lastW = 0;
+    this._lastH = 0;
   }
 
   create() {
     this._alive = true;
     this.root = this.add.container(0, 0);
-    this.scale.on('resize', this.renderScene, this);
+    this.onResize = () => {
+      if (!this._alive) return;
+      if (this.scale.width === this._lastW && this.scale.height === this._lastH) return;
+      this.renderScene();
+    };
+    this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => {
       this._alive = false;
-      this.scale.off('resize', this.renderScene, this);
+      this.scale.off('resize', this.onResize, this);
     });
     this.renderScene();
   }
 
   renderScene() {
     if (!this.root || !this._alive) return;
+    this._lastW = this.scale.width;
+    this._lastH = this.scale.height;
     this.root.removeAll(true);
     if (this.showingEvo) this.renderEvolutionCinematic();
     else this.renderResult();
@@ -83,10 +93,13 @@ export class BattleResultScene extends Phaser.Scene {
         this.renderScene();
       },
     });
-    contBtn.setVisible(false);
-    this.time.delayedCall(1500, () => {
-      if (this._alive && contBtn.scene) contBtn.setVisible(true);
-    });
+    contBtn.setVisible(this.evoUnlocked);
+    if (!this.evoUnlocked) {
+      this.time.delayedCall(1500, () => {
+        this.evoUnlocked = true;
+        if (this._alive && contBtn.scene) contBtn.setVisible(true);
+      });
+    }
 
     this.root.add([bg, glow, title, avatar, sub, contBtn]);
   }

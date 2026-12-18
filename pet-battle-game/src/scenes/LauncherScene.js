@@ -7,7 +7,7 @@ import { PetBattleAPI } from '../core/api.js';
 import { gameAudio } from '../core/audio.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
 import { createToonPanel, createGlossyButton, createProgressBar, openParentGate } from '../ui/ToonWidgets.js';
-import { createPetAvatar } from '../ui/PetAvatar.js';
+import { createPetAvatar, createIslandDecor } from '../ui/PetAvatar.js';
 import { openAuthOverlay, openParentSettingsOverlay } from '../ui/DomOverlays.js';
 import { burstParticles } from '../fx/BattleFX.js';
 
@@ -157,18 +157,25 @@ export class LauncherScene extends Phaser.Scene {
 
     // Interactive Pet Mascot with live Evolution, Hat, Aura & Speech Bubble
     const petX = isPortrait ? w / 2 : w * 0.25;
-    const petY = isPortrait ? h * 0.28 : h * 0.50;
+    const petY = isPortrait ? h * 0.30 : h * 0.52;
+    const decorSprite = createIslandDecor(
+      this,
+      st.client.equipped?.decor || 'decor_none',
+      petX + (isPortrait ? 148 : 138),
+      petY + (isPortrait ? 65 : 88),
+      isPortrait ? 0.95 : 1.15,
+    );
     const shadow = this.add.ellipse(petX, petY + (isPortrait ? 105 : 132), 210, 42, 0x0f172a, 0.32);
     const avatar = createPetAvatar(this, {
       x: petX, y: petY, speciesId: st.client.speciesId, exp: st.exp,
       hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
-      pose: 'idle', maxSize: isPortrait ? 235 : 300,
+      pose: 'idle', maxSize: isPortrait ? 225 : 285,
     });
     this.tweens.add({ targets: avatar, y: petY - 11, duration: 1050, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const quotes = this.getContextQuotes(st, evo);
     const speech = createToonPanel(this, {
-      x: petX, y: petY - (isPortrait ? 132 : 162), w: 290, h: 46, radius: 16, fill: 0xfef08a, strokeWidth: 3,
+      x: petX, y: petY - (isPortrait ? 162 : 196), w: 290, h: 46, radius: 16, fill: 0xfef08a, strokeWidth: 3,
     });
     const speechTxt = this.add.text(petX, speech.y, quotes[this.quoteIdx % quotes.length], {
       fontFamily: FONTS.body, fontSize: '14px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
@@ -183,7 +190,7 @@ export class LauncherScene extends Phaser.Scene {
       burstParticles(this, petX, petY - 35, evo.sparkHex, 16, 110);
       this.time.delayedCall(650, () => { if (this._alive) avatar.setPose('idle'); });
     });
-    this.root.add([shadow, avatar, speech, speechTxt]);
+    this.root.add([decorSprite, shadow, avatar, speech, speechTxt]);
 
     // Right / Bottom Hub Panel
     const cardW = isPortrait ? Math.min(660, w - 32) : Math.min(680, w * 0.54);
@@ -223,14 +230,14 @@ export class LauncherScene extends Phaser.Scene {
       const loginBtn = createGlossyButton(this, {
         x: cardX, y: cardY + 24, w: cardW - 80, h: 78, color: 'yellow', label: 'MASUK / DAFTAR (EMAIL)', fontSize: 23,
         onClick: () => {
-          if (!gameAudio.isMuted()) gameAudio.startBgm('normal');
+          if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
           openAuthOverlay({ onAuthenticated: goAfterAuth });
         },
       });
       const demoBtn = createGlossyButton(this, {
         x: cardX, y: cardY + 122, w: cardW - 80, h: 72, color: 'green', label: 'COBA LANGSUNG (DEMO LAB)', fontSize: 22,
         onClick: async () => {
-          if (!gameAudio.isMuted()) gameAudio.startBgm('normal');
+          if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
           PetBattleAPI.saveConfig({ mode: 'mock' });
           const p = await PetBattleAPI.loginPlayer({ email: 'siswa@demo.local', name: 'Siswa Demo' });
           gameStore.setSession({ userId: p.externalUserId, displayName: p.displayName, email: p.email });
@@ -284,7 +291,7 @@ export class LauncherScene extends Phaser.Scene {
     const dojoBtn = createGlossyButton(this, {
       x: cardX - halfW / 2 - 7, y: cardY + 102, w: halfW, h: 78, color: 'green', label: `⚡ Dojo${dueTag}`, fontSize: 20,
       onClick: () => {
-        if (!gameAudio.isMuted()) gameAudio.startBgm('normal');
+        if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('DojoScene');
       },
     });
@@ -293,7 +300,7 @@ export class LauncherScene extends Phaser.Scene {
       x: cardX + halfW / 2 + 7, y: cardY + 102, w: halfW, h: 78, color: 'yellow',
       label: `🗺️ Peta (${selBiome.idx + 1}/6)`, fontSize: 20,
       onClick: () => {
-        if (!gameAudio.isMuted()) gameAudio.startBgm('normal');
+        if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('WorldMapScene');
       },
     });
@@ -319,7 +326,7 @@ export class LauncherScene extends Phaser.Scene {
       x: cardX, y: cardY + 258, w: cardW - 60, h: 64, color: 'yellow',
       label: `⚔️ Langsung Serang Stage ${selBiome.idx + 1}: ${selBiome.name}`, fontSize: 17,
       onClick: () => {
-        if (!gameAudio.isMuted()) gameAudio.startBgm('normal');
+        if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('BattleScene', { biomeIdx: selBiome.idx });
       },
     });

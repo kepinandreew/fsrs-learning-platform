@@ -9,6 +9,7 @@ class AudioManager {
     this.muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1';
     this.bgmTimer = null;
     this.bgmTempo = 'normal';
+    this.biomeIdx = 0;
     this.step = 0;
     this.activeHtmlAudio = null;
     this.kenneyClips = new Map();
@@ -74,20 +75,28 @@ class AudioManager {
     else run();
   }
 
-  startBgm(mode = 'normal') {
+  startBgm(mode = 'normal', biomeIdx = this.biomeIdx) {
     this.bgmTempo = mode;
+    this.biomeIdx = Math.max(0, Math.min(5, Number(biomeIdx) || 0));
     this.stopBgm();
     if (this.muted) return;
     this.ensureCtx();
-    const notes = mode === 'fever'
-      ? [587.33, 739.99, 880.0, 1174.66, 880.0, 739.99, 659.25, 880.0]
-      : [523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33];
-    const interval = mode === 'fever' ? 230 : 330;
+    // 6 Biome Themes (§8): Hutan, Pantai, Gurun, Salju, Senja, Kastil
+    const themes = [
+      { wave: 'sine', notes: [523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33], baseMs: 320 },
+      { wave: 'triangle', notes: [440.0, 523.25, 659.25, 783.99, 659.25, 523.25, 587.33, 493.88], baseMs: 300 },
+      { wave: 'triangle', notes: [293.66, 369.99, 440.0, 493.88, 440.0, 369.99, 329.63, 293.66], baseMs: 330 },
+      { wave: 'sine', notes: [659.25, 783.99, 987.77, 1174.66, 987.77, 783.99, 698.46, 587.33], baseMs: 350 },
+      { wave: 'triangle', notes: [392.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0, 392.0], baseMs: 310 },
+      { wave: 'sine', notes: [329.63, 493.88, 659.25, 783.99, 739.99, 659.25, 493.88, 392.0], baseMs: 290 },
+    ];
+    const theme = themes[this.biomeIdx] || themes[0];
+    const interval = mode === 'fever' ? Math.round(theme.baseMs * 0.72) : theme.baseMs;
     this.bgmTimer = setInterval(() => {
       if (this.muted || (typeof document !== 'undefined' && document.hidden)) return;
-      const f = notes[this.step++ % notes.length];
-      this.tone(f, 0.19, 'sine', 0.022, 0);
-      if (this.step % 4 === 1) this.tone(f * 0.5, 0.24, 'triangle', 0.016, 0);
+      const f = theme.notes[this.step++ % theme.notes.length];
+      this.tone(f, 0.2, theme.wave, 0.022, 0);
+      if (this.step % 4 === 1) this.tone(f * 0.5, 0.24, 'triangle', 0.015, 0);
     }, interval);
   }
 

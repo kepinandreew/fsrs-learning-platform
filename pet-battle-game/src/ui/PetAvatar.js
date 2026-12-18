@@ -60,7 +60,8 @@ export function createPetAvatar(scene, {
   const auraRing = scene.add.circle(0, 12, maxSize * 0.42, 0xfde047, 0).setStrokeStyle(0, 0xffffff, 0);
   const spr = scene.add.image(0, 0, 'ignimon_lv1_idle');
   const hatG = scene.add.graphics();
-  wrap.add([auraRing, spr, hatG]);
+  const poseG = scene.add.graphics();
+  wrap.add([auraRing, spr, hatG, poseG]);
 
   function apply({ nextSpecies = speciesId, nextExp = exp, nextHat = hatId, nextAura = auraId, nextPose = pose } = {}) {
     speciesId = nextSpecies;
@@ -93,11 +94,56 @@ export function createPetAvatar(scene, {
 
     const dispH = spr.height * baseScale;
     drawHatGraphics(hatG, hatId, -Math.round(dispH * 0.44));
+
+    poseG.clear();
+    spr.setAngle(0).clearTint();
+    if (pose === 'attack' && texKey.endsWith('_idle')) {
+      spr.setAngle(-5);
+      poseG.lineStyle(4, 0xfde047, 0.9).strokeCircle(Math.round(maxSize * 0.28), -12, 16);
+      poseG.fillStyle(0xfef08a, 0.9).fillCircle(Math.round(maxSize * 0.31), -12, 6);
+    } else if (pose === 'hurt' && texKey.endsWith('_idle')) {
+      spr.setAngle(7).setTint(0xfda4af);
+      poseG.lineStyle(4, 0xfacc15, 0.95).strokeEllipse(0, -Math.round(dispH * 0.50), 54, 14);
+      poseG.fillStyle(0xfde047, 1).fillCircle(-24, -Math.round(dispH * 0.50), 4).fillCircle(24, -Math.round(dispH * 0.50), 4);
+    } else if (pose === 'happy' && texKey.endsWith('_idle')) {
+      poseG.fillStyle(0xfef08a, 0.95).fillCircle(-Math.round(maxSize * 0.26), -Math.round(dispH * 0.32), 5);
+      poseG.fillCircle(Math.round(maxSize * 0.28), -Math.round(dispH * 0.36), 6);
+    }
   }
 
   apply();
   wrap.setPose = (p) => apply({ nextPose: p });
   wrap.updatePet = apply;
   wrap.sprite = spr;
+  return wrap;
+}
+
+export function createIslandDecor(scene, decorId, x, y, scale = 1) {
+  const wrap = scene.add.container(x, y).setScale(scale);
+  if (!decorId || decorId === 'decor_none') return wrap;
+  const g = scene.add.graphics();
+  if (decorId === 'decor_lantern') {
+    g.fillStyle(0x78350f, 1).fillRect(-6, -42, 12, 84);
+    g.fillRect(-6, -42, 34, 8);
+    g.fillStyle(0xfef08a, 0.95).lineStyle(3, 0x78350f, 1);
+    g.fillRoundedRect(14, -30, 24, 32, 8).strokeRoundedRect(14, -30, 24, 32, 8);
+    g.fillStyle(0xfde047, 0.25).fillCircle(26, -14, 24);
+  } else if (decorId === 'decor_fountain') {
+    g.fillStyle(0xe2e8f0, 1).lineStyle(3, 0x475569, 1);
+    g.fillEllipse(0, 18, 86, 30).strokeEllipse(0, 18, 86, 30);
+    g.fillStyle(0x38bdf8, 0.85).fillEllipse(0, 15, 70, 20);
+    g.fillStyle(0xbae6fd, 0.95).fillTriangle(-12, 14, 0, -28, 12, 14);
+  } else if (decorId === 'decor_camp') {
+    g.fillStyle(0xf97316, 1).lineStyle(3, 0x2d1b12, 1);
+    g.fillTriangle(-44, 30, 0, -34, 44, 30).strokeTriangle(-44, 30, 0, -34, 44, 30);
+    g.fillStyle(0xfef08a, 1).fillTriangle(-14, 30, 0, -4, 14, 30);
+  } else if (decorId === 'decor_sakura') {
+    g.fillStyle(0x78350f, 1).fillRect(-8, -10, 16, 48);
+    g.fillStyle(0xf9a8d4, 1).lineStyle(3, 0x9d174d, 0.65);
+    g.fillCircle(0, -32, 34).strokeCircle(0, -32, 34);
+    g.fillCircle(-24, -18, 22).fillCircle(24, -18, 22);
+    g.fillStyle(0xfef08a, 1).fillCircle(-12, -36, 4).fillCircle(14, -24, 4);
+  }
+  wrap.add(g);
   return wrap;
 }

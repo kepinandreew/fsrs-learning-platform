@@ -17,8 +17,8 @@ export const BIOMES = [
     bgKey: 'bg_pantai_kristal',
     skyTint: 0x67e8f9,
     accentHex: 0x22d3ee,
-    minion: { id: 'jamur_hutan', name: 'Keong Kristal', spriteKey: 'enemy_jamur_hutan', maxHp: 48 },
-    boss: { id: 'kepiting_kristal', name: 'Kepiting Kristal', spriteKey: 'boss_raja_slime', maxHp: 92, element: 'Air' },
+    minion: { id: 'keong_kristal', name: 'Keong Kristal', spriteKey: 'enemy_keong_kristal', maxHp: 48 },
+    boss: { id: 'kepiting_kristal', name: 'Kepiting Kristal', spriteKey: 'boss_kepiting_kristal', maxHp: 92, element: 'Air' },
   },
   {
     idx: 2,
@@ -27,8 +27,8 @@ export const BIOMES = [
     bgKey: 'bg_gurun_emas',
     skyTint: 0xfde047,
     accentHex: 0xf59e0b,
-    minion: { id: 'jamur_hutan', name: 'Kaktus Kecil', spriteKey: 'enemy_jamur_hutan', maxHp: 54 },
-    boss: { id: 'mumi_kucing', name: 'Mumi Kucing', spriteKey: 'boss_raja_slime', maxHp: 108, element: 'Pasir' },
+    minion: { id: 'kaktus_kecil', name: 'Kaktus Kecil', spriteKey: 'enemy_kaktus_kecil', maxHp: 54 },
+    boss: { id: 'mumi_kucing', name: 'Mumi Kucing', spriteKey: 'boss_mumi_kucing', maxHp: 108, element: 'Pasir' },
   },
   {
     idx: 3,
@@ -37,8 +37,8 @@ export const BIOMES = [
     bgKey: 'bg_gunung_salju',
     skyTint: 0xbae6fd,
     accentHex: 0x38bdf8,
-    minion: { id: 'jamur_hutan', name: 'Bola Salju', spriteKey: 'enemy_jamur_hutan', maxHp: 60 },
-    boss: { id: 'yeti_es', name: 'Yeti Es', spriteKey: 'boss_raja_slime', maxHp: 125, element: 'Es' },
+    minion: { id: 'bola_salju', name: 'Bola Salju', spriteKey: 'enemy_bola_salju', maxHp: 60 },
+    boss: { id: 'yeti_es', name: 'Yeti Es', spriteKey: 'boss_yeti_es', maxHp: 125, element: 'Es' },
   },
   {
     idx: 4,
@@ -47,8 +47,8 @@ export const BIOMES = [
     bgKey: 'bg_tebing_senja',
     skyTint: 0xfdba74,
     accentHex: 0xf97316,
-    minion: { id: 'jamur_hutan', name: 'Kerikil Api', spriteKey: 'enemy_jamur_hutan', maxHp: 66 },
-    boss: { id: 'golem_batu', name: 'Golem Batu', spriteKey: 'boss_raja_slime', maxHp: 142, element: 'Batu' },
+    minion: { id: 'kerikil_api', name: 'Kerikil Api', spriteKey: 'enemy_kerikil_api', maxHp: 66 },
+    boss: { id: 'golem_batu', name: 'Golem Batu', spriteKey: 'boss_golem_batu', maxHp: 142, element: 'Batu' },
   },
   {
     idx: 5,
@@ -57,7 +57,7 @@ export const BIOMES = [
     bgKey: 'bg_kastil_bintang',
     skyTint: 0xc084fc,
     accentHex: 0xa855f7,
-    minion: { id: 'jamur_hutan', name: 'Roh Bintang', spriteKey: 'enemy_jamur_hutan', maxHp: 72 },
-    boss: { id: 'naga_bayangan', name: 'Naga Bayangan', spriteKey: 'boss_raja_slime', maxHp: 162, element: 'Bintang' },
+    minion: { id: 'roh_bintang', name: 'Roh Bintang', spriteKey: 'enemy_roh_bintang', maxHp: 72 },
+    boss: { id: 'naga_bayangan', name: 'Naga Bayangan', spriteKey: 'boss_naga_bayangan', maxHp: 162, element: 'Bintang' },
   },
 ];

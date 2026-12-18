@@ -21,7 +21,7 @@ export function createDefaultClientState(speciesId = 'fire', now = new Date()) {
     mana: 0,
     unlockedStage: 0,
     ownedItems: ['none'],
-    equipped: { hat: 'none', aura: 'none' },
+    equipped: { hat: 'none', aura: 'aura_none', decor: 'decor_none' },
     stageStars: {},
     streak: { count: 0, last: '' },
     quests: { date: today, done: [0, 0, 0], prog: { reviews: 0, corrects: 0, wins: 0 }, claimed: false },
@@ -47,7 +47,8 @@ export function migrateClientState(raw, fallbackPoints = 0, now = new Date()) {
     : typeof raw.equippedHat === 'string'
       ? raw.equippedHat
       : 'none';
-  const aura = typeof raw.equipped?.aura === 'string' ? raw.equipped.aura : 'none';
+  const aura = typeof raw.equipped?.aura === 'string' ? raw.equipped.aura : 'aura_none';
+  const decor = typeof raw.equipped?.decor === 'string' ? raw.equipped.decor : 'decor_none';
 
   const stageStars = {};
   if (raw.stageStars && typeof raw.stageStars === 'object') {
@@ -71,7 +72,7 @@ export function migrateClientState(raw, fallbackPoints = 0, now = new Date()) {
     mana: Math.max(0, Math.min(100, Math.floor(Number(raw.mana) || 0))),
     unlockedStage: Math.max(0, Math.min(5, Math.floor(Number(raw.unlockedStage) || 0))),
     ownedItems: mergedOwned.slice(0, 40),
-    equipped: { hat, aura },
+    equipped: { hat, aura, decor },
     stageStars,
     streak: {
       count: Math.max(0, Math.floor(Number(raw.streak?.count) || 0)),

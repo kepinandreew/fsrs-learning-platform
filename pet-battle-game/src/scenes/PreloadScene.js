@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PALETTE, FONTS } from '../data/palette.js';
 import { gameAudio } from '../core/audio.js';
+import { ensureProceduralEnemyTextures } from '../ui/EnemyArt.js';
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -98,6 +99,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   create() {
+    ensureProceduralEnemyTextures(this);
     gameAudio.bindPhaserSound(this);
     this.scene.start('LauncherScene');
   }

@@ -198,15 +198,30 @@ export async function fetchDueQueue(externalUserId, deckId) {
   return res.data;
 }
 
+function sanitizeRespMs(ms) {
+  if (ms === undefined || ms === null) return undefined;
+  const n = Math.round(Number(ms));
+  if (!Number.isFinite(n)) return undefined;
+  return Math.max(0, Math.min(600_000, n));
+}
+
 export async function submitReview(payload) {
-  const bodyObj = { ...payload, clientEventId: payload.clientEventId || makeEventId() };
+  const bodyObj = {
+    ...payload,
+    ...(payload.responseTimeMs !== undefined ? { responseTimeMs: sanitizeRespMs(payload.responseTimeMs) } : {}),
+    clientEventId: payload.clientEventId || makeEventId(),
+  };
   if (getConfig().mode === 'mock') return MockPetBattleServer.submitReview(bodyObj);
   const res = await apiFetch('/api/evaluation/review', { method: 'POST', body: JSON.stringify(bodyObj) });
   return res.data;
 }
 
 export async function submitQuiz(payload) {
-  const bodyObj = { ...payload, clientEventId: payload.clientEventId || makeEventId() };
+  const bodyObj = {
+    ...payload,
+    ...(payload.responseTimeMs !== undefined ? { responseTimeMs: sanitizeRespMs(payload.responseTimeMs) } : {}),
+    clientEventId: payload.clientEventId || makeEventId(),
+  };
   if (getConfig().mode === 'mock') return MockPetBattleServer.submitQuiz(bodyObj);
   const res = await apiFetch('/api/evaluation/quiz', { method: 'POST', body: JSON.stringify(bodyObj) });
   return res.data;

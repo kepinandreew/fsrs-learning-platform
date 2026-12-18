@@ -86,7 +86,7 @@ export class BattleScene extends Phaser.Scene {
       this._alive = false;
       document.removeEventListener('visibilitychange', this.onVisChange);
       this.scale.off('resize', this.handleResize, this);
-      gameAudio.startBgm('normal');
+      gameAudio.startBgm('normal', this.biome.idx);
     });
 
     this.drawBackdropOnly();
@@ -241,7 +241,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemyBaseScale = eScale;
     this.enemySprite.setScale(eScale);
     if (curWave.phase2Triggered) this.enemySprite.setTint(0xffb4c0);
-    else if (this.biome.idx > 0) this.enemySprite.setTint(this.biome.skyTint);
+    else if (this.biome.idx > 0 && enemyTex !== curWave.spriteKey) this.enemySprite.setTint(this.biome.skyTint);
 
     this.tweens.add({
       targets: this.petSprite,
@@ -557,7 +557,7 @@ export class BattleScene extends Phaser.Scene {
     this.ultimateArmed = false;
     this.hearts = Math.max(0, this.hearts - 1);
     this.paceOutcomes.push({ correct: false, timeout: true, responseRatio: 1.0 });
-    gameAudio.startBgm('normal');
+    gameAudio.startBgm('normal', this.biome.idx);
     gameAudio.playSoftHurt();
 
     await recordAnalyticsEvent({
@@ -566,6 +566,7 @@ export class BattleScene extends Phaser.Scene {
       sessionId: this.sessionId,
       itemId: q.id,
       flashcardId: q.sourceFlashcardId || '',
+      cardFront: (q.prompt || '').slice(0, 36),
       group: q._meta?.group || 'F',
       fallbackFlag: q._meta?.fallbackFlag || '',
       lastClaim: q._meta?.lastClaim || '',
@@ -659,7 +660,7 @@ export class BattleScene extends Phaser.Scene {
     this.combo += 1;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     if (this.combo >= 2) gameAudio.playCombo(this.combo);
-    if (this.combo >= 3) gameAudio.startBgm('fever');
+    if (this.combo >= 3) gameAudio.startBgm('fever', this.biome.idx);
 
     const dmg = computePlayerDamage({ exp: st.exp, hitZone: zone, isUltimate: fireUlt });
     const earnedCoins = computeAnswerCoins({ serverScore: res.score, combo: this.combo });
@@ -677,6 +678,7 @@ export class BattleScene extends Phaser.Scene {
       sessionId: this.sessionId,
       itemId: q.id,
       flashcardId: q.sourceFlashcardId || '',
+      cardFront: (q.prompt || '').slice(0, 36),
       group: q._meta?.group || 'F',
       fallbackFlag: q._meta?.fallbackFlag || '',
       lastClaim: q._meta?.lastClaim || '',
@@ -736,7 +738,7 @@ export class BattleScene extends Phaser.Scene {
     this.combo = 0;
     this.ultimateArmed = false;
     this.hearts = Math.max(0, this.hearts - 1);
-    gameAudio.startBgm('normal');
+    gameAudio.startBgm('normal', this.biome.idx);
     gameAudio.playSoftHurt();
 
     await recordAnalyticsEvent({
@@ -745,6 +747,7 @@ export class BattleScene extends Phaser.Scene {
       sessionId: this.sessionId,
       itemId: q.id,
       flashcardId: q.sourceFlashcardId || '',
+      cardFront: (q.prompt || '').slice(0, 36),
       group: q._meta?.group || 'F',
       fallbackFlag: q._meta?.fallbackFlag || '',
       lastClaim: q._meta?.lastClaim || '',

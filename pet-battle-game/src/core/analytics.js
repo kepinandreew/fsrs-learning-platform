@@ -126,6 +126,49 @@ export async function clearLocalAnalytics() {
   } catch {}
 }
 
+function eventLocalDate(ev) {
+  if (!ev?.ts) return '';
+  const d = new Date(ev.ts);
+  if (Number.isNaN(d.getTime())) return String(ev.ts).slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function resolveCardKey(ev) {
+  if (!ev) return '';
+  if (ev.kind === 'battle_quiz') return ev.flashcardId || ev.itemId || '';
+  return ev.itemId || ev.flashcardId || '';
+}
+
+export function filterAnalyticsEvents(events = [], { userId = 'ALL', fromDate = '', toDate = '' } = {}) {
+  return events.filter((ev) => {
+    if (userId && userId !== 'ALL' && ev.userId && ev.userId !== userId) return false;
+    const day = eventLocalDate(ev);
+    if (fromDate && day && day < fromDate) return false;
+    if (toDate && day && day > toDate) return false;
+    return true;
+  });
+}
+
+export function collectAnalyticsCards(events = []) {
+  const map = new Map();
+  for (const ev of events) {
+    const key = resolveCardKey(ev);
+    if (!key) continue;
+    const prev = map.get(key);
+    const label = ev.cardFront || prev?.label || key;
+    map.set(key, { key, label, count: (prev?.count || 0) + 1 });
+  }
+  return Array.from(map.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+export function getCardTimeline(events = [], cardKey = '') {
+  if (!cardKey) return [];
+  return events.filter((ev) => resolveCardKey(ev) === cardKey);
+}
+
 export function exportAnalyticsCsv(events = []) {
   const cols = [
     'ts', 'kind', 'userId', 'sessionId', 'itemId', 'flashcardId',
