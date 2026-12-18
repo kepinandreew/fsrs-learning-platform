@@ -11,13 +11,18 @@ export class BattleResultScene extends Phaser.Scene {
   }
 
   init(data) {
+    this._alive = true;
     this.result = data || {};
   }
 
   create() {
+    this._alive = true;
     this.root = this.add.container(0, 0);
     this.scale.on('resize', this.renderResult, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.renderResult, this));
+    this.events.once('shutdown', () => {
+      this._alive = false;
+      this.scale.off('resize', this.renderResult, this);
+    });
     this.renderResult();
   }
 
@@ -31,7 +36,7 @@ export class BattleResultScene extends Phaser.Scene {
   }
 
   renderResult() {
-    if (!this.root || !this.scene.isActive()) return;
+    if (!this.root || !this._alive) return;
     this.root.removeAll(true);
 
     const w = this.scale.width;

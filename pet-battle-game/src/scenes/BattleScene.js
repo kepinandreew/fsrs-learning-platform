@@ -25,6 +25,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   init(data) {
+    this._alive = true;
     this.biomeIdx = Number.isInteger(data?.biomeIdx) ? data.biomeIdx : 0;
     this.biome = BIOMES[this.biomeIdx] || BIOMES[0];
     this.phase = 'INTRO';
@@ -54,6 +55,7 @@ export class BattleScene extends Phaser.Scene {
     this.feedbackText = '';
     this.lastSelectedIdx = -1;
     this.lastCorrectIdx = -1;
+    this.topHudWrap = null;
   }
 
   async create() {
@@ -79,60 +81,94 @@ export class BattleScene extends Phaser.Scene {
     });
 
     this.events.once('shutdown', () => {
+      this._alive = false;
       document.removeEventListener('visibilitychange', this.onVisChange);
       this.scale.off('resize', this.handleResize, this);
       gameAudio.startBgm('normal');
     });
 
+    this.drawBackdropOnly();
+    this.showArenaLoading();
     await this.prepareBattleData();
   }
 
-  async prepareBattleData() {
-    const st = gameStore.state;
-    if (!st.items.length) await gameStore.refreshDeckData();
-
-    const cooldownIds = await getRecentAnsweredItemIds(st.userId);
-    const picked = selectSmartBattleQuestions({
-      items: gameStore.state.items,
-      dueData: gameStore.state.dueData,
-      recentAnsweredIds: cooldownIds,
-      targetCount: 7,
-    });
-
-    this.questions = picked.questions;
-    this.selectorSummary = picked.summary;
-
-    if (this.questions.length === 0) {
-      this.renderEmptyDeckNotice();
-      return;
-    }
-
-    this.waves = buildWavePlan(this.questions.length, this.biomeIdx);
-    this.waveIdx = 0;
-    this.qIndex = 0;
-    this.startStage = getEvolutionInfo(gameStore.state.exp, gameStore.state.client.speciesId).stage;
-
-    this.layoutArena();
-    this.enterWaveIntro();
+  drawBackdropOnly() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    this.bgLayer.removeAll(true);
+    const bg = this.add.image(w / 2, h / 2, this.biome.bgKey);
+    bg.setScale(Math.max(w / bg.width, h / bg.height));
+    if (this.biome.idx > 0) bg.setTint(this.biome.skyTint);
+    this.bgLayer.add(bg);
   }
 
-  renderEmptyDeckNotice() {
+  showArenaLoading() {
     const { width, height } = this.scale;
-    const bg = this.add.image(width / 2, height / 2, this.biome.bgKey);
-    bg.setScale(Math.max(width / bg.width, height / bg.height));
+    this.uiLayer.removeAll(true);
+    const card = createToonPanel(this, { x: width / 2, y: height / 2, w: Math.min(440, width - 48), h: 148 });
+    const txt = this.add.text(width / 2, height / 2, `⚔️ Menyiapkan ${this.biome.name}...`, {
+      fontFamily: FONTS.display, fontSize: '24px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    }).setOrigin(0.5);
+    this.uiLayer.add([card, txt]);
+  }
+
+  async prepareBattleData() {
+    try {
+      const st = gameStore.state;
+      if (!st.items.length) await gameStore.refreshDeckData();
+      if (!this._alive) return;
+
+      const cooldownIds = await getRecentAnsweredItemIds(st.userId).catch(() => new Set());
+      if (!this._alive) return;
+
+      const picked = selectSmartBattleQuestions({
+        items: gameStore.state.items,
+        dueData: gameStore.state.dueData,
+        recentAnsweredIds: cooldownIds,
+        targetCount: 7,
+      });
+
+      this.questions = picked.questions;
+      this.selectorSummary = picked.summary;
+
+      if (this.questions.length === 0) {
+        this.renderEmptyDeckNotice('Topik ini belum memiliki soal Pilihan Ganda.\nSilakan pilih topik lain di Pulau Monster!');
+        return;
+      }
+
+      this.waves = buildWavePlan(this.questions.length, this.biomeIdx);
+      this.waveIdx = 0;
+      this.qIndex = 0;
+      this.startStage = getEvolutionInfo(gameStore.state.exp, gameStore.state.client.speciesId).stage;
+
+      this.uiLayer.removeAll(true);
+      this.layoutArena();
+      this.enterWaveIntro();
+    } catch (err) {
+      if (this._alive) {
+        this.renderEmptyDeckNotice(err?.message || 'Gagal menyiapkan arena. Coba periksa koneksi server ya!');
+      }
+    }
+  }
+
+  renderEmptyDeckNotice(msg) {
+    const { width, height } = this.scale;
+    this.drawBackdropOnly();
+    this.uiLayer.removeAll(true);
     const card = createToonPanel(this, { x: width / 2, y: height / 2, w: Math.min(540, width - 40), h: 250 });
-    const txt = this.add.text(width / 2, height / 2 - 42, 'Topik ini belum memiliki soal Pilihan Ganda.\nSilakan pilih topik lain di Pulau Monster!', {
-      fontFamily: FONTS.body, fontSize: '20px', fontStyle: 'bold', color: PALETTE.css.toonBrown, align: 'center',
+    const txt = this.add.text(width / 2, height / 2 - 42, msg, {
+      fontFamily: FONTS.body, fontSize: '19px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      wordWrap: { width: Math.min(480, width - 72) }, align: 'center',
     }).setOrigin(0.5);
     const btn = createGlossyButton(this, {
       x: width / 2, y: height / 2 + 56, w: 260, h: 68, color: 'yellow', label: '🏝️ Kembali ke Pulau',
       onClick: () => this.scene.start('LauncherScene'),
     });
-    this.uiLayer.add([bg, card, txt, btn]);
+    this.uiLayer.add([card, txt, btn]);
   }
 
   handleResize() {
-    if (!this.scene.isActive() || !this.waves.length) return;
+    if (!this._alive || !this.waves.length) return;
     this.layoutArena();
     if (this.phase === 'ANSWERING' || this.phase.startsWith('RESOLVE')) {
       this.renderQuestionDeck(false);
@@ -310,9 +346,10 @@ export class BattleScene extends Phaser.Scene {
       color: curWave.isBoss ? '#FEF08A' : PALETTE.css.toonBrown,
     }).setOrigin(0.5).setDepth(81);
 
-    this.time.delayedCall(900, () => {
+    this.time.delayedCall(650, () => {
       banner.destroy();
       title.destroy();
+      if (!this._alive) return;
       this.presentCurrentQuestion();
     });
   }
@@ -667,7 +704,8 @@ export class BattleScene extends Phaser.Scene {
         }
 
         this.renderTopHud();
-        this.time.delayedCall(620, () => {
+        this.time.delayedCall(420, () => {
+          if (!this._alive) return;
           this.setPetPose(curWave.hp <= 0 ? 'happy' : 'idle');
           this.advanceTurn();
         });
@@ -725,7 +763,8 @@ export class BattleScene extends Phaser.Scene {
         burstParticles(this, this.petPos.x, this.petPos.y, PALETTE.softCoral, 12, 75);
         spawnDamagePopup(this, this.petPos.x, this.petPos.y - 60, '-1 ❤', 'Pusing!', '#FB7185');
         this.tweens.add({ targets: this.petSprite, x: this.petPos.x - 14, duration: 55, yoyo: true, repeat: 2 });
-        this.time.delayedCall(820, () => {
+        this.time.delayedCall(560, () => {
+          if (!this._alive) return;
           if (this.hearts > 0) this.setPetPose('idle');
           onDone();
         });
@@ -757,6 +796,7 @@ export class BattleScene extends Phaser.Scene {
           scale: this.enemyBaseScale * 0.4,
           duration: 280,
           onComplete: () => {
+            if (!this._alive) return;
             this.waveIdx += 1;
             this.enterWaveIntro();
           },
@@ -824,10 +864,12 @@ export class BattleScene extends Phaser.Scene {
       pace: nextPace,
     });
 
-    await gameStore.persistProgress();
+    // Persist to backend in background so Result scene opens immediately without hanging on slow network
+    gameStore.persistProgress();
     const endEvo = getEvolutionInfo(gameStore.state.exp, gameStore.state.client.speciesId);
 
     if (won) gameAudio.playVictory();
+    if (!this._alive) return;
 
     this.scene.start('BattleResultScene', {
       won,

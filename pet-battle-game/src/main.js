@@ -58,3 +58,16 @@ window.addEventListener('resize', () => {
 
 // Expose store/game reference for Playwright automated testing & FSRS debugging
 window.__PET_BATTLE_GAME__ = game;
+
+game.events.once('ready', () => {
+  game.canvas?.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    const root = document.getElementById('game-root');
+    if (root && !document.getElementById('boot-splash')) {
+      const div = document.createElement('div');
+      div.id = 'boot-splash';
+      div.innerHTML = '<div class="boot-card"><div class="boot-title">🔄 Memuat Ulang Layar...</div><div class="boot-sub">Konteks grafis terhenti, ketuk F5/Muat Ulang bila tidak lanjut otomatis.</div></div>';
+      document.body.appendChild(div);
+    }
+  });
+});

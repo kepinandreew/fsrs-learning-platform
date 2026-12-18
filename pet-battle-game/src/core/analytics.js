@@ -12,19 +12,32 @@ function hasIndexedDB() {
 }
 
 function openDb() {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     if (!hasIndexedDB()) return resolve(null);
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-        store.createIndex('ts', 'ts', { unique: false });
-        store.createIndex('userId', 'userId', { unique: false });
-      }
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    const timer = setTimeout(() => done(null), 350);
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          store.createIndex('ts', 'ts', { unique: false });
+          store.createIndex('userId', 'userId', { unique: false });
+        }
+      };
+      req.onsuccess = () => { clearTimeout(timer); done(req.result); };
+      req.onerror = () => { clearTimeout(timer); done(null); };
+      req.onblocked = () => { clearTimeout(timer); done(null); };
+    } catch {
+      clearTimeout(timer);
+      done(null);
+    }
   });
 }
 

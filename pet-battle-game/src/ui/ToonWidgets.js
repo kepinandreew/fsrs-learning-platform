@@ -108,11 +108,13 @@ export function createGlossyButton(scene, {
 
   container.setSize(w, safeH);
   container.isDisabled = Boolean(disabled);
+  container._tapping = false;
   if (container.isDisabled) container.setAlpha(0.78);
 
   container.setInteractive({ useHandCursor: true });
   container.on('pointerdown', () => {
-    if (container.isDisabled) return;
+    if (container.isDisabled || container._tapping) return;
+    container._tapping = true;
     gameAudio.playClick();
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try { navigator.vibrate(10); } catch {}
@@ -121,9 +123,11 @@ export function createGlossyButton(scene, {
       targets: container,
       scaleX: 1.05,
       scaleY: 0.92,
-      duration: 80,
+      duration: 65,
       yoyo: true,
       onComplete: () => {
+        container._tapping = false;
+        if (scene?._alive === false) return;
         if (!container.isDisabled && onClick) onClick();
       },
     });

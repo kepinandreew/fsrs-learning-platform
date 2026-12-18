@@ -21,8 +21,20 @@ const FREE_MC = [
   { id: 'mc-free-2', q: 'Warna daun yang segar dalam bahasa Inggris adalah...', choices: ['Red', 'Green', 'Blue', 'Black'], ans: 1 },
 ];
 
+const MOCK_STORAGE_KEY = 'pb_mock_progress_v1';
+
+function readMockStorage() {
+  if (typeof localStorage === 'undefined') return {};
+  try { return JSON.parse(localStorage.getItem(MOCK_STORAGE_KEY) || '{}'); } catch { return {}; }
+}
+
+function writeMockStorage(mapObj) {
+  if (typeof localStorage === 'undefined') return;
+  try { localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(mapObj)); } catch {}
+}
+
 const mockMem = {
-  progressByUser: new Map(),
+  progressByUser: new Map(Object.entries(readMockStorage())),
   attempts: [],
 };
 
@@ -179,11 +191,13 @@ export const MockPetBattleServer = {
       clientState: payload.clientState || {},
     };
     mockMem.progressByUser.set(payload.externalUserId, row);
+    writeMockStorage(Object.fromEntries(mockMem.progressByUser));
     return row;
   },
 
   async resetProgress(externalUserId) {
     mockMem.progressByUser.delete(externalUserId);
+    writeMockStorage(Object.fromEntries(mockMem.progressByUser));
     return { reset: true };
   },
 

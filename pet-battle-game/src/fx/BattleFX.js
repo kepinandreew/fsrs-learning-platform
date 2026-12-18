@@ -139,7 +139,7 @@ export function playElementAttackFX(scene, {
       }
       // 60ms dramatic hit-stop before resolving damage
       scene.time.delayedCall(60, () => {
-        if (onImpact) onImpact();
+        if (scene?._alive !== false && onImpact) onImpact();
       });
     },
   });
@@ -173,6 +173,7 @@ function playUltimateCinematic(scene, { fromX, fromY, toX, toY, primaryHex, spar
   });
 
   scene.time.delayedCall(920, () => {
+    if (scene?._alive === false) return;
     scene.tweens.add({ targets: [bannerBg, bannerTxt], alpha: 0, duration: 180 });
     const meteor = scene.add.circle(fromX, fromY - 120, 44, sparkHex, 1)
       .setStrokeStyle(8, primaryHex)
@@ -188,6 +189,7 @@ function playUltimateCinematic(scene, { fromX, fromY, toX, toY, primaryHex, spar
       ease: 'Cubic.easeIn',
       onComplete: () => {
         cine.destroy();
+        if (scene?._alive === false) return;
         burstParticles(scene, toX, toY, sparkHex, 32, 165);
         const wave = scene.add.circle(toX, toY, 26, 0xffffff, 0).setStrokeStyle(9, sparkHex, 1).setDepth(70);
         scene.tweens.add({ targets: wave, scale: 5.5, alpha: 0, duration: 380, onComplete: () => wave.destroy() });
@@ -196,7 +198,7 @@ function playUltimateCinematic(scene, { fromX, fromY, toX, toY, primaryHex, spar
           scene.cameras.main.flash(140, 255, 244, 180, false);
         }
         scene.time.delayedCall(80, () => {
-          if (onImpact) onImpact();
+          if (scene?._alive !== false && onImpact) onImpact();
         });
       },
     });

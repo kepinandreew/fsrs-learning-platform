@@ -17,6 +17,7 @@ export class DojoScene extends Phaser.Scene {
   }
 
   init() {
+    this._alive = true;
     this.queue = [];
     this.index = 0;
     this.sessionId = `dojo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -43,24 +44,39 @@ export class DojoScene extends Phaser.Scene {
     this.scale.on('resize', this.onResize, this);
 
     this.events.once('shutdown', () => {
+      this._alive = false;
       document.removeEventListener('visibilitychange', this.onVisChange);
       this.scale.off('resize', this.onResize, this);
     });
 
+    this.renderBackground();
+    this.renderLoadingCard();
     await this.loadQueue();
+  }
+
+  renderLoadingCard() {
+    const { width, height } = this.scale;
+    this.uiLayer.removeAll(true);
+    const card = createToonPanel(this, { x: width / 2, y: height / 2, w: Math.min(440, width - 48), h: 150 });
+    const txt = this.add.text(width / 2, height / 2, '⚡ Menyiapkan Kartu Dojo...', {
+      fontFamily: FONTS.display, fontSize: '24px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    }).setOrigin(0.5);
+    this.uiLayer.add([card, txt]);
   }
 
   async loadQueue() {
     const st = gameStore.state;
     try {
       const dueData = await PetBattleAPI.fetchDueQueue(st.userId, st.selectedDeckId);
+      if (!this._alive) return;
       gameStore.patch({ dueData, dueCount: Number(dueData?.counts?.totalDue) || 0 });
       this.queue = buildStudyQueue(dueData, st.items, 8);
     } catch (err) {
-      this.renderNotice(err.message || 'Gagal memuat jadwal Flashcard FSRS.');
+      if (this._alive) this.renderNotice(err.message || 'Gagal memuat jadwal Flashcard FSRS.');
       return;
     }
 
+    if (!this._alive) return;
     if (this.queue.length === 0) {
       this.renderNotice('Topik ini belum memiliki kartu Flashcard aktif.');
       return;
@@ -71,7 +87,7 @@ export class DojoScene extends Phaser.Scene {
   }
 
   onResize() {
-    if (!this.scene.isActive() || !this.queue.length) return;
+    if (!this._alive || !this.queue.length) return;
     if (this.index >= this.queue.length) this.renderSummary();
     else this.presentCard(false);
   }
@@ -136,8 +152,8 @@ export class DojoScene extends Phaser.Scene {
     // Top HUD: Back button, Step progress, Mana bar
     const backBtn = createGlossyButton(this, {
       x: 84, y: 44, w: 132, h: 64, color: 'grey', label: '← Pulau', fontSize: 18,
-      onClick: async () => {
-        await gameStore.refreshDeckData().catch(() => null);
+      onClick: () => {
+        this.busy = true;
         this.scene.start('LauncherScene');
       },
     });
@@ -311,6 +327,7 @@ export class DojoScene extends Phaser.Scene {
       duration: 110,
       ease: 'Quad.easeIn',
       onComplete: () => {
+        if (!this._alive || this.busy) return;
         this.isFlipped = true;
         this.presentCard(false);
         this.cardGroup.setScale(0, 1);
@@ -396,7 +413,8 @@ export class DojoScene extends Phaser.Scene {
 
       await gameStore.persistProgress();
 
-      this.time.delayedCall(650, () => {
+      this.time.delayedCall(520, () => {
+        if (!this._alive) return;
         this.index += 1;
         this.presentCard(true);
       });

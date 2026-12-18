@@ -16,26 +16,37 @@ export class LauncherScene extends Phaser.Scene {
     this.statusBannerText = '';
   }
 
+  init() {
+    this._alive = true;
+  }
+
   create() {
+    this._alive = true;
     this.root = this.add.container(0, 0);
     this.unsub = gameStore.subscribe(() => this.rebuildLayout());
     this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => {
+      this._alive = false;
       if (this.unsub) this.unsub();
       this.scale.off('resize', this.onResize, this);
     });
 
     this.rebuildLayout();
-    document.getElementById('boot-splash')?.remove();
+    const clearSplash = () => document.getElementById('boot-splash')?.remove();
+    this.game.events.once('postrender', () => requestAnimationFrame(clearSplash));
+    setTimeout(clearSplash, 5000);
     this.bootstrapSession();
   }
 
   async bootstrapSession() {
     if (!gameStore.state.userId) return;
     try {
-      await gameStore.loadDecksAndProfile();
+      if (gameStore.state.decks.length > 0 && gameStore.state.items.length > 0) {
+        await gameStore.refreshDeckData();
+      } else {
+        await gameStore.loadDecksAndProfile();
+      }
       this.statusBannerText = '';
-      this.rebuildLayout();
     } catch (err) {
       this.statusBannerText = `${err.message} (Ketuk ⚙️ atau gunakan Mode Demo Lab)`;
       this.rebuildLayout();
@@ -43,7 +54,7 @@ export class LauncherScene extends Phaser.Scene {
   }
 
   onResize() {
-    if (this.scene.isActive()) this.rebuildLayout();
+    if (this._alive) this.rebuildLayout();
   }
 
   resolvePetTexture(speciesId) {
@@ -52,7 +63,7 @@ export class LauncherScene extends Phaser.Scene {
   }
 
   rebuildLayout() {
-    if (!this.root || !this.scene.isActive()) return;
+    if (!this.root || !this._alive) return;
     this.root.removeAll(true);
 
     const w = this.scale.width;
