@@ -1,0 +1,276 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #14281d;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+#boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(180deg, #7dd3fc 0%, #fde68a 60%, #fda4af 100%);
+}
+.boot-card {
+  max-width: 440px;
+  width: 100%;
+  background: #FFF7E6;
+  border: 5px solid #5B3A29;
+  border-radius: 24px;
+  padding: 22px;
+  text-align: center;
+  color: #5B3A29;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.35);
+}
+.boot-title {
+  font-family: 'Fredoka', 'Segoe UI', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.boot-sub {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #475569;
+  word-break: break-word;
+}
+
+#game-root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Candy-Fantasy Toon DOM Overlay (ONLY for <input> forms & Parent-Gated Settings) */
+#pb-dom-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+#pb-dom-overlay.is-open {
+  display: block;
+}
+
+.toon-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.toon-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: #FFF7E6;
+  color: #3B2316;
+  border: 5px solid #5B3A29;
+  border-radius: 26px;
+  padding: 20px 22px;
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+}
+.toon-modal-card.is-wide {
+  max-width: 520px;
+}
+
+.toon-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.toon-modal-header h2 {
+  margin: 0;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.35rem;
+  color: #5B3A29;
+}
+
+.toon-close-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 3px solid #5B3A29;
+  background: #FFE4E6;
+  color: #BE123C;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.toon-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #F3E3C3;
+  padding: 5px;
+  border-radius: 16px;
+  border: 2px solid #5B3A29;
+  margin-bottom: 12px;
+}
+
+.toon-tab {
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #5B3A29;
+  cursor: pointer;
+}
+.toon-tab.is-active {
+  background: #FACC15;
+  box-shadow: 0 3px 0 #B45309;
+}
+
+.toon-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toon-field label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+  color: #5B3A29;
+}
+
+.toon-field input {
+  user-select: text;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 3px solid #5B3A29;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.toon-field input:focus {
+  outline: none;
+  border-color: #FF8A1E;
+}
+
+.toon-pass-wrap {
+  position: relative;
+}
+.toon-pass-wrap input {
+  padding-right: 92px;
+}
+.toon-eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 2px solid #5B3A29;
+  background: #FEF08A;
+  color: #5B3A29;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toon-submit-btn {
+  min-height: 58px;
+  border-radius: 18px;
+  border: 3px solid #5B3A29;
+  border-bottom-width: 6px;
+  background: linear-gradient(180deg, #FDE047 0%, #FF8A1E 100%);
+  color: #3B2316;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toon-submit-btn:active {
+  transform: translateY(2px);
+}
+
+.toon-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.toon-link-btn {
+  background: none;
+  border: none;
+  color: #B45309;
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.toon-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.toon-chip {
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 2px solid #5B3A29;
+  background: #FEF3C7;
+  color: #5B3A29;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.toon-lab-box {
+  background: #FEFCE8;
+  border: 2.5px dashed #5B3A29;
+  border-radius: 16px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+}
+
+.toon-alert {
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.toon-alert.is-err {
+  background: #FFE4E6;
+  border: 2px solid #FB7185;
+  color: #BE123C;
+}
+.toon-alert.is-ok {
+  background: #DCFCE7;
+  border: 2px solid #4ADE80;
+  color: #15803D;
+}
+.is-hidden {
+  display: none !important;
+}

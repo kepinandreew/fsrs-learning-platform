@@ -1,0 +1,60 @@
+// Pet Battle v2 — Full-Screen Dual-Orientation Phaser 3 Entry (Landscape 1280x720 & Portrait 720x1280)
+import Phaser from 'phaser';
+import './style.css';
+import { PreloadScene } from './scenes/PreloadScene.js';
+import { LauncherScene } from './scenes/LauncherScene.js';
+import { DojoScene } from './scenes/DojoScene.js';
+import { BattleScene } from './scenes/BattleScene.js';
+import { BattleResultScene } from './scenes/BattleResultScene.js';
+
+function showBootError(msg) {
+  const el = document.getElementById('boot-status');
+  if (el) {
+    el.textContent = `Gagal memuat game: ${msg}`;
+    el.style.color = '#BE123C';
+  }
+}
+window.addEventListener('error', (e) => showBootError(e.message || 'Kesalahan skrip'));
+window.addEventListener('unhandledrejection', (e) => showBootError(e.reason?.message || String(e.reason || 'Promise gagal')));
+
+function getLogicalResolution() {
+  const vw = Math.max(320, window.innerWidth || 1280);
+  const vh = Math.max(320, window.innerHeight || 720);
+  const isPortrait = vh > vw;
+  if (isPortrait) {
+    const h = Math.max(1080, Math.min(1600, Math.round(720 * (vh / vw))));
+    return { width: 720, height: h };
+  }
+  const w = Math.max(960, Math.min(1600, Math.round(720 * (vw / vh))));
+  return { width: w, height: 720 };
+}
+
+const initial = getLogicalResolution();
+
+const game = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game-root',
+  width: initial.width,
+  height: initial.height,
+  backgroundColor: '#14281d',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  scene: [PreloadScene, LauncherScene, DojoScene, BattleScene, BattleResultScene],
+});
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const next = getLogicalResolution();
+    if (game.scale.width !== next.width || game.scale.height !== next.height) {
+      game.scale.setGameSize(next.width, next.height);
+    }
+    game.scale.refresh();
+  }, 60);
+});
+
+// Expose store/game reference for Playwright automated testing & FSRS debugging
+window.__PET_BATTLE_GAME__ = game;
