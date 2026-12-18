@@ -101,7 +101,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     // Selected Biome Boss Preview Card at bottom
     const sel = BIOMES[this.selectedIdx] || BIOMES[0];
-    const cardW = isPortrait ? Math.min(660, w - 32) : 920;
+    const cardW = Math.min(isPortrait ? 660 : 920, w - 36);
     const cardH = isPortrait ? 270 : 170;
     const cardY = isPortrait ? h - 165 : h - 115;
     const card = createToonPanel(this, { x: w / 2, y: cardY, w: cardW, h: cardH, radius: 24 });
@@ -111,17 +111,19 @@ export class WorldMapScene extends Phaser.Scene {
     bossImg.setScale(Math.min(125 / bossImg.width, 125 / bossImg.height));
     if (sel.idx > 0 && bossKey === 'boss_raja_slime') bossImg.setTint(sel.skyTint);
 
-    const infoX = isPortrait ? w / 2 + 45 : w / 2 - 40;
+    const goW = isPortrait ? cardW - 56 : Math.min(260, Math.floor(cardW * 0.30));
+    const infoX = isPortrait ? w / 2 + 45 : Math.round((w / 2 - cardW / 2 + 160 + (w / 2 + cardW / 2 - goW - 36)) / 2);
+    const infoW = isPortrait ? cardW - 190 : Math.max(240, cardW - 180 - goW - 30);
     const infoTxt = this.add.text(infoX, cardY - (isPortrait ? 46 : 4),
       `Stage ${sel.idx + 1}: ${sel.name}\nBoss: ${sel.boss.name} (${sel.boss.maxHp} HP • Elemen ${sel.boss.element})`, {
-        fontFamily: FONTS.display, fontSize: isPortrait ? '20px' : '22px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
-        wordWrap: { width: isPortrait ? cardW - 190 : 460 }, align: 'center',
+        fontFamily: FONTS.display, fontSize: isPortrait ? '20px' : '21px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+        wordWrap: { width: infoW }, align: 'center',
       }).setOrigin(0.5);
 
     const goBtn = createGlossyButton(this, {
-      x: isPortrait ? w / 2 : w / 2 + cardW / 2 - 155,
+      x: isPortrait ? w / 2 : w / 2 + cardW / 2 - goW / 2 - 22,
       y: isPortrait ? cardY + 68 : cardY,
-      w: isPortrait ? cardW - 56 : 260,
+      w: goW,
       h: 74,
       color: 'yellow',
       label: '⚔️ SERANG STAGE INI!',

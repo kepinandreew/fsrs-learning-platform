@@ -160,8 +160,9 @@ export class DojoScene extends Phaser.Scene {
       },
     });
 
-    const stepW = isPortrait ? w - 310 : 480;
-    const stepX = isPortrait ? w / 2 + 12 : w / 2 - 40;
+    const manaW = isPortrait ? 136 : Math.min(240, Math.floor(w * 0.22));
+    const stepW = isPortrait ? w - 322 : Math.min(480, w - manaW - 190);
+    const stepX = isPortrait ? Math.round((154 + (w - 158)) / 2) : Math.round((158 + (w - 26 - manaW)) / 2);
     const stepCard = createToonPanel(this, { x: stepX, y: 44, w: stepW, h: 58, radius: 18 });
     const stepTxt = this.add.text(stepX, 30, `Dojo Flashcard • Kartu ${this.index + 1} / ${this.queue.length}${card._retried ? ' (Ulang)' : ''}`, {
       fontFamily: FONTS.display, fontSize: isPortrait ? '15px' : '18px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
@@ -171,7 +172,6 @@ export class DojoScene extends Phaser.Scene {
       ratio: this.index / Math.max(1, this.queue.length),
     });
 
-    const manaW = isPortrait ? 136 : 240;
     const manaX = w - 18 - manaW / 2;
     const manaPanel = createToonPanel(this, { x: manaX, y: 44, w: manaW, h: 58, radius: 18, fill: 0xfefce8 });
     const manaTxt = this.add.text(manaX, 30, `⚡ Mana ${st.client.mana || 0}%`, {
@@ -185,28 +185,28 @@ export class DojoScene extends Phaser.Scene {
 
     this.uiLayer.add([backBtn, stepCard, stepTxt, stepBar, manaPanel, manaTxt, manaBar]);
 
-    // Pet companion mascot with live Evolution + Hat + Aura
-    const petX = isPortrait ? w / 2 : w * 0.78;
+    // Collectible 3D-Flip Flashcard + Responsive Pet Companion
+    const cardW = isPortrait ? Math.min(640, w - 40) : Math.min(640, Math.floor(w * 0.56));
+    const cardH = isPortrait ? 310 : 320;
+    const cardX = isPortrait ? w / 2 : 24 + cardW / 2;
+    const cardY = isPortrait ? 520 : h * 0.42;
+
+    const petX = isPortrait ? w / 2 : Math.round((24 + cardW + w) / 2);
     const petY = isPortrait ? 205 : h * 0.44;
     this.petSpr = createPetAvatar(this, {
       x: petX, y: petY, speciesId: st.client.speciesId, exp: st.exp,
       hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
-      pose: 'idle', maxSize: isPortrait ? 175 : 250,
+      pose: 'idle', maxSize: isPortrait ? 175 : 230,
     });
     this.tweens.add({ targets: this.petSpr, y: petY - 8, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const statusBubble = createToonPanel(this, { x: petX, y: petY + (isPortrait ? 102 : 152), w: isPortrait ? Math.min(620, w - 40) : 340, h: 66, radius: 18 });
+    const sideW = Math.min(340, w - cardW - 52);
+    const statusBubble = createToonPanel(this, { x: petX, y: petY + (isPortrait ? 102 : 152), w: isPortrait ? Math.min(620, w - 40) : sideW, h: 66, radius: 18 });
     this.statusTxt = this.add.text(petX, statusBubble.y, this.statusLine, {
       fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
-      wordWrap: { width: isPortrait ? w - 72 : 300 }, align: 'center',
+      wordWrap: { width: isPortrait ? w - 72 : Math.max(200, sideW - 32) }, align: 'center',
     }).setOrigin(0.5);
     this.uiLayer.add([this.petSpr, statusBubble, this.statusTxt]);
-
-    // Collectible 3D-Flip Flashcard
-    const cardW = isPortrait ? Math.min(640, w - 40) : 640;
-    const cardH = isPortrait ? 310 : 320;
-    const cardX = isPortrait ? w / 2 : w * 0.34;
-    const cardY = isPortrait ? 520 : h * 0.42;
 
     this.cardGroup = this.add.container(cardX, cardY + (resetState ? 30 : 0));
     if (resetState) this.cardGroup.setAlpha(0);
@@ -272,7 +272,7 @@ export class DojoScene extends Phaser.Scene {
     this.uiLayer.add(this.cardGroup);
 
     // Bottom Controls: Flip button OR 4 FSRS Rating Buttons
-    const ctrlW = isPortrait ? Math.min(650, w - 32) : 660;
+    const ctrlW = isPortrait ? Math.min(650, w - 32) : Math.min(660, cardW);
     const ctrlX = isPortrait ? w / 2 : cardX;
     const ctrlY = isPortrait ? cardY + cardH / 2 + 95 : cardY + cardH / 2 + 78;
 

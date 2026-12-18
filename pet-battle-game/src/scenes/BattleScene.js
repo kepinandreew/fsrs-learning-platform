@@ -176,6 +176,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.phase === 'ANSWERING' || this.phase.startsWith('RESOLVE')) {
       this.renderQuestionDeck(false);
     }
+    if (this.modalLayer?.list?.length > 0) {
+      this.modalLayer.removeAll(true);
+      this.openPauseModal();
+    }
   }
 
   resolvePetTexKey(pose = 'idle') {
@@ -273,17 +277,20 @@ export class BattleScene extends Phaser.Scene {
     const evo = getEvolutionInfo(gameStore.state.exp, gameStore.state.client.speciesId);
     const curWave = this.waves[this.waveIdx] || this.waves[0];
 
-    // Left panel: Pet Name + 5 Hearts
-    const lw = this.isPortrait ? 250 : 350;
+    // Left panel: Pet Name + 5 Hearts (scales cleanly on 960..1600 landscape & 720 portrait)
+    const lw = this.isPortrait ? Math.min(260, Math.floor(w * 0.36)) : Math.min(340, Math.floor((w - 130) * 0.34));
+    const ew = this.isPortrait ? w - 36 : Math.min(340, Math.floor((w - 130) * 0.34));
+    const cw = this.isPortrait
+      ? Math.max(160, w - 116 - lw)
+      : Math.max(170, Math.min(280, w - 140 - lw - ew));
     const lCard = createToonPanel(this, { x: 18 + lw / 2, y: 42, w: lw, h: 58, radius: 18 });
     const heartsStr = '❤'.repeat(this.hearts) + '♡'.repeat(Math.max(0, PLAYER_MAX_HEARTS - this.hearts));
     const lTxt = this.add.text(18 + lw / 2, 42, `${evo.name}  ${heartsStr}`, {
-      fontFamily: FONTS.display, fontSize: this.isPortrait ? '18px' : '21px', fontStyle: 'bold', color: '#BE123C',
+      fontFamily: FONTS.display, fontSize: lw < 290 ? '17px' : '21px', fontStyle: 'bold', color: '#BE123C',
     }).setOrigin(0.5);
 
     // Center pill: Wave & Combo
-    const cw = this.isPortrait ? 185 : 290;
-    const cx = this.isPortrait ? 280 + cw / 2 : w / 2;
+    const cx = this.isPortrait ? 28 + lw + cw / 2 : Math.round((18 + lw + w - 92 - ew) / 2);
     const cCard = createToonPanel(this, {
       x: cx, y: 42, w: cw, h: 58, radius: 18,
       fill: this.combo >= 3 ? PALETTE.actionOrange : PALETTE.toonBrown,
@@ -291,7 +298,7 @@ export class BattleScene extends Phaser.Scene {
     });
     const comboTag = this.combo >= 3 ? `🔥 FEVER x${this.combo}!` : this.combo >= 2 ? `⚡ x${this.combo}` : '';
     const cTxt = this.add.text(cx, 42, `Gel ${curWave.waveNumber}/${curWave.totalWaves} ${comboTag}`.trim(), {
-      fontFamily: FONTS.display, fontSize: this.isPortrait ? '16px' : '19px', fontStyle: 'bold', color: '#FEF08A',
+      fontFamily: FONTS.display, fontSize: cw < 220 ? '15px' : '19px', fontStyle: 'bold', color: '#FEF08A',
     }).setOrigin(0.5);
 
     // Right: Enemy HP Bar + Pause button ⏸
@@ -300,7 +307,6 @@ export class BattleScene extends Phaser.Scene {
       onClick: () => this.openPauseModal(),
     });
 
-    const ew = this.isPortrait ? w - 36 : 330;
     const ex = this.isPortrait ? w / 2 : w - 92 - ew / 2;
     const ey = this.isPortrait ? 104 : 42;
     const eCard = createToonPanel(this, { x: ex, y: ey, w: ew, h: 56, radius: 18, fill: PALETTE.slateDark, stroke: PALETTE.softCoral, strokeWidth: 4 });
@@ -381,7 +387,8 @@ export class BattleScene extends Phaser.Scene {
 
     // Boss final-question telegraph (§9.8)
     if (curWave.isBoss && this.qIndex === curWave.startQuestionIdx + curWave.questionCount - 1) {
-      spawnDamagePopup(this, this.enemyPos.x, this.enemyPos.y - 90, '⚡ SERANGAN PUNCAK!', 'Jawab cepat!', '#FB7185');
+      const popX = Math.min(this.scale.width - 155, this.enemyPos.x);
+      spawnDamagePopup(this, popX, this.enemyPos.y - 90, '⚡ SERANGAN PUNCAK!', 'Jawab cepat!', '#FB7185');
     }
 
     this.phase = 'QUESTION_READY';

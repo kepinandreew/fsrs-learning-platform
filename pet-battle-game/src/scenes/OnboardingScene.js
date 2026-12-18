@@ -17,21 +17,30 @@ export class OnboardingScene extends Phaser.Scene {
     this._alive = true;
     this.step = 'PICK_EGG';
     this.chosenId = gameStore.state.client.speciesId || 'fire';
+    this._lastW = 0;
+    this._lastH = 0;
   }
 
   create() {
     this._alive = true;
     this.root = this.add.container(0, 0);
-    this.scale.on('resize', this.renderStep, this);
+    this.onResize = () => {
+      if (!this._alive) return;
+      if (this.scale.width === this._lastW && this.scale.height === this._lastH) return;
+      this.renderStep();
+    };
+    this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => {
       this._alive = false;
-      this.scale.off('resize', this.renderStep, this);
+      this.scale.off('resize', this.onResize, this);
     });
     this.renderStep();
   }
 
   renderStep() {
     if (!this._alive || !this.root) return;
+    this._lastW = this.scale.width;
+    this._lastH = this.scale.height;
     this.root.removeAll(true);
     const w = this.scale.width;
     const h = this.scale.height;
@@ -56,14 +65,16 @@ export class OnboardingScene extends Phaser.Scene {
   }
 
   renderPickEgg(w, h, isPortrait) {
-    const panelW = isPortrait ? Math.min(660, w - 32) : 900;
-    const panelH = isPortrait ? 860 : 540;
+    const panelW = Math.min(isPortrait ? 660 : 880, w - 36);
+    const panelH = Math.min(isPortrait ? 840 : 540, h - 48);
     const panel = createToonPanel(this, { x: w / 2, y: h / 2, w: panelW, h: panelH, radius: 28 });
     const title = this.add.text(w / 2, h / 2 - panelH / 2 + 52, '🥚 Pilih Telur Monster Pertamamu!', {
-      fontFamily: FONTS.display, fontSize: isPortrait ? '28px' : '34px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      fontFamily: FONTS.display, fontSize: isPortrait ? '26px' : '32px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      wordWrap: { width: panelW - 44 }, align: 'center',
     }).setOrigin(0.5);
     const sub = this.add.text(w / 2, h / 2 - panelH / 2 + 96, 'Ketuk salah satu telur ajaib untuk menetaskannya!', {
       fontFamily: FONTS.body, fontSize: '18px', fontStyle: 'bold', color: '#475569',
+      wordWrap: { width: panelW - 44 }, align: 'center',
     }).setOrigin(0.5);
     this.root.add([panel, title, sub]);
 
@@ -73,9 +84,10 @@ export class OnboardingScene extends Phaser.Scene {
       { id: 'leaf', name: 'Telur Daun\n(Leafmon)', fill: 0x4ade80, spot: 0xfef08a, col: 'green' },
     ];
 
+    const eggSpread = Math.round((panelW - 80) / 3);
     eggs.forEach((eg, idx) => {
-      const ex = isPortrait ? w / 2 : w / 2 + (idx - 1) * 265;
-      const ey = isPortrait ? h / 2 - 140 + idx * 215 : h / 2 + 24;
+      const ex = isPortrait ? w / 2 : w / 2 + (idx - 1) * eggSpread;
+      const ey = isPortrait ? h / 2 - 140 + idx * 210 : h / 2 + 24;
 
       const wrap = this.add.container(ex, ey);
       const eggG = this.add.graphics();
@@ -144,7 +156,7 @@ export class OnboardingScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     const nextBtn = createGlossyButton(this, {
-      x: w / 2, y: h / 2 + panelH / 2 - 66, w: 360, h: 72, color: 'yellow', label: '📖 Cara Main (3 Langkah)', fontSize: 20,
+      x: w / 2, y: h / 2 + panelH / 2 - 66, w: Math.min(360, panelW - 48), h: 72, color: 'yellow', label: '📖 Cara Main (3 Langkah)', fontSize: 20,
       onClick: () => {
         this.tourIdx = 0;
         this.step = 'TOUR';
@@ -178,7 +190,7 @@ export class OnboardingScene extends Phaser.Scene {
 
     const isLast = (this.tourIdx || 0) >= tips.length - 1;
     const btn = createGlossyButton(this, {
-      x: w / 2, y: h / 2 + panelH / 2 - 64, w: 360, h: 72, color: isLast ? 'green' : 'yellow',
+      x: w / 2, y: h / 2 + panelH / 2 - 64, w: Math.min(360, panelW - 48), h: 72, color: isLast ? 'green' : 'yellow',
       label: isLast ? '🏝️ Ke Pulau Monster!' : 'Lanjut →', fontSize: 22,
       onClick: () => {
         if (!isLast) {

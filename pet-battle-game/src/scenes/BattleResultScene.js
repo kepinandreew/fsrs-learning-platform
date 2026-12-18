@@ -118,8 +118,8 @@ export class BattleResultScene extends Phaser.Scene {
     const shade = this.add.rectangle(w / 2, h / 2, w, h, 0x0f172a, 0.45);
     this.root.add([bg, shade]);
 
-    const cardW = isPortrait ? Math.min(640, w - 36) : 760;
-    const cardH = isPortrait ? 820 : 610;
+    const cardW = isPortrait ? Math.min(640, w - 36) : Math.min(760, w - 48);
+    const cardH = Math.min(isPortrait ? 820 : 610, h - 48);
     const cx = w / 2;
     const cy = h / 2;
     const panel = createToonPanel(this, { x: cx, y: cy, w: cardW, h: cardH, radius: 28 });
@@ -143,7 +143,8 @@ export class BattleResultScene extends Phaser.Scene {
         ? '🏆 Pertarungan Menang!'
         : '💪 Monstermu Istirahat Dulu!';
     const titleTxt = this.add.text(cx, cy - cardH / 2 + 118, headline, {
-      fontFamily: FONTS.display, fontSize: isPortrait ? '26px' : '31px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      fontFamily: FONTS.display, fontSize: isPortrait ? '24px' : '30px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      wordWrap: { width: cardW - 44 }, align: 'center',
     }).setOrigin(0.5);
 
     const avatar = createPetAvatar(this, {
@@ -172,7 +173,7 @@ export class BattleResultScene extends Phaser.Scene {
 
     // Interactive Bonus Treasure Chest (§9.9)
     const chestBtn = createGlossyButton(this, {
-      x: cx, y: cy + 172, w: Math.min(440, cardW - 56), h: 68,
+      x: cx, y: cy + 166, w: Math.min(440, cardW - 48), h: 68,
       color: this.chestOpened ? 'grey' : 'green',
       disabled: this.chestOpened,
       label: this.chestOpened ? `🎁 Peti Dibuka: +${this.chestCoins} 🪙 Bonus!` : '🎁 KETUK UNTUK BUKA PETI HADIAH!',
@@ -189,18 +190,20 @@ export class BattleResultScene extends Phaser.Scene {
       },
     });
 
-    const btnY = cy + cardH / 2 - 64;
-    const halfW = isPortrait ? Math.floor((cardW - 60) / 2) : 215;
+    const btnY = cy + cardH / 2 - 58;
+    const btnGap = 10;
+    const triW = Math.floor((cardW - 48 - btnGap * 2) / 3);
+    const btnFont = triW < 185 ? 16 : 18;
     const replayBtn = createGlossyButton(this, {
-      x: cx - halfW - 10, y: btnY, w: halfW, h: 70, color: 'yellow', label: '⚔️ Main Lagi', fontSize: 19,
+      x: cx - triW - btnGap, y: btnY, w: triW, h: 68, color: 'yellow', label: '⚔️ Main Lagi', fontSize: btnFont,
       onClick: () => this.scene.start('BattleScene', { biomeIdx: r.biomeIdx || 0 }),
     });
     const mapBtn = createGlossyButton(this, {
-      x: cx, y: btnY, w: halfW, h: 70, color: 'green', label: '🗺️ Peta', fontSize: 19,
+      x: cx, y: btnY, w: triW, h: 68, color: 'green', label: '🗺️ Peta', fontSize: btnFont,
       onClick: () => this.scene.start('WorldMapScene'),
     });
     const hubBtn = createGlossyButton(this, {
-      x: cx + halfW + 10, y: btnY, w: halfW, h: 70, color: 'blue', label: '🏝️ Pulau', fontSize: 19,
+      x: cx + triW + btnGap, y: btnY, w: triW, h: 68, color: 'blue', label: '🏝️ Pulau', fontSize: btnFont,
       onClick: () => this.scene.start('LauncherScene'),
     });
 

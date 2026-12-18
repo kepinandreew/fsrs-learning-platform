@@ -58,7 +58,10 @@ export class LauncherScene extends Phaser.Scene {
   }
 
   onResize() {
-    if (this._alive) this.rebuildLayout();
+    if (!this._alive) return;
+    const hadDeckModal = Boolean(this.modalLayer?.list?.length);
+    this.rebuildLayout();
+    if (hadDeckModal) this.openDeckModal();
   }
 
   getTimeOfDayTint() {
@@ -193,15 +196,15 @@ export class LauncherScene extends Phaser.Scene {
     this.root.add([decorSprite, shadow, avatar, speech, speechTxt]);
 
     // Right / Bottom Hub Panel
-    const cardW = isPortrait ? Math.min(660, w - 32) : Math.min(680, w * 0.54);
-    const cardH = isPortrait ? 680 : 580;
-    const cardX = isPortrait ? w / 2 : w * 0.69;
-    const cardY = isPortrait ? h * 0.70 : h * 0.54;
+    const cardW = isPortrait ? Math.min(660, w - 32) : Math.min(680, Math.floor(w * 0.54));
+    const cardH = isPortrait ? Math.min(640, Math.round(h * 0.55)) : Math.min(580, h - 108);
+    const cardX = isPortrait ? w / 2 : w - cardW / 2 - 24;
+    const cardY = isPortrait ? Math.min(h - cardH / 2 - 20, h * 0.70) : Math.max(88 + cardH / 2, h * 0.54);
     const panel = createToonPanel(this, { x: cardX, y: cardY, w: cardW, h: cardH, radius: 28 });
     this.root.add(panel);
 
-    const title = this.add.text(cardX, cardY - cardH / 2 + 40, 'Pulau Petualangan Monster', {
-      fontFamily: FONTS.display, fontSize: isPortrait ? '28px' : '31px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    const title = this.add.text(cardX, cardY - cardH / 2 + 34, 'Pulau Petualangan Monster', {
+      fontFamily: FONTS.display, fontSize: cardW < 540 ? '25px' : isPortrait ? '28px' : '30px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
     this.root.add(title);
 
@@ -249,15 +252,15 @@ export class LauncherScene extends Phaser.Scene {
       return;
     }
 
-    const petHeader = this.add.text(cardX, cardY - cardH / 2 + 96, `${evo.name} (${evo.title})  •  Menang: ${st.client.wins}`, {
-      fontFamily: FONTS.display, fontSize: '21px', fontStyle: 'bold', color: '#1E293B',
+    const petHeader = this.add.text(cardX, cardY - cardH * 0.36, `${evo.name} (${evo.title})  •  Menang: ${st.client.wins}`, {
+      fontFamily: FONTS.display, fontSize: cardW < 540 ? '18px' : '21px', fontStyle: 'bold', color: '#1E293B',
     }).setOrigin(0.5);
 
     const barW = Math.floor((cardW - 80) / 2);
-    const expBar = createProgressBar(this, { x: cardX - barW / 2 - 12, y: cardY - cardH / 2 + 138, w: barW, h: 22, fillHex: PALETTE.candyGreen, ratio: evo.progressPct / 100 });
-    const expLbl = this.add.text(expBar.x, expBar.y + 24, `EXP ${st.exp}/${evo.nextExp}`, { fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#334155' }).setOrigin(0.5);
-    const manaBar = createProgressBar(this, { x: cardX + barW / 2 + 12, y: cardY - cardH / 2 + 138, w: barW, h: 22, fillHex: PALETTE.actionGold, ratio: (st.client.mana || 0) / 100 });
-    const manaLbl = this.add.text(manaBar.x, manaBar.y + 24, `⚡ Mana ${st.client.mana || 0}%`, { fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#B45309' }).setOrigin(0.5);
+    const expBar = createProgressBar(this, { x: cardX - barW / 2 - 12, y: cardY - cardH * 0.27, w: barW, h: 20, fillHex: PALETTE.candyGreen, ratio: evo.progressPct / 100 });
+    const expLbl = this.add.text(expBar.x, expBar.y + 22, `EXP ${st.exp}/${evo.nextExp}`, { fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#334155' }).setOrigin(0.5);
+    const manaBar = createProgressBar(this, { x: cardX + barW / 2 + 12, y: cardY - cardH * 0.27, w: barW, h: 20, fillHex: PALETTE.actionGold, ratio: (st.client.mana || 0) / 100 });
+    const manaLbl = this.add.text(manaBar.x, manaBar.y + 22, `⚡ Mana ${st.client.mana || 0}%`, { fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#B45309' }).setOrigin(0.5);
 
     // 3 Starter Species Selector
     const spList = [
@@ -268,7 +271,7 @@ export class LauncherScene extends Phaser.Scene {
     const spW = Math.floor((cardW - 84) / 3);
     spList.forEach((sp, i) => {
       const b = createGlossyButton(this, {
-        x: cardX + (i - 1) * (spW + 10), y: cardY - 62, w: spW, h: 64,
+        x: cardX + (i - 1) * (spW + 10), y: cardY - cardH * 0.12, w: spW, h: 64,
         color: st.client.speciesId === sp.id ? 'yellow' : 'grey',
         label: sp.label, fontSize: 17,
         onClick: () => { gameStore.patchClient({ speciesId: sp.id }); gameStore.persistProgress(); },
@@ -279,17 +282,17 @@ export class LauncherScene extends Phaser.Scene {
     // Buku Misi (Deck Modal)
     const curDeck = st.decks.find((d) => d.id === st.selectedDeckId);
     const rawDeckTitle = curDeck ? curDeck.title : 'Memuat topik...';
-    const deckTitle = rawDeckTitle.length > 36 ? `${rawDeckTitle.slice(0, 35).trimEnd()}…` : rawDeckTitle;
+    const deckTitle = rawDeckTitle.length > 34 ? `${rawDeckTitle.slice(0, 33).trimEnd()}…` : rawDeckTitle;
     const deckBtn = createGlossyButton(this, {
-      x: cardX, y: cardY + 18, w: cardW - 60, h: 64, color: 'blue', label: `📖 Misi: ${deckTitle}`, fontSize: 16,
+      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 Misi: ${deckTitle}`, fontSize: cardW < 540 ? 15 : 16,
       onClick: () => this.openDeckModal(),
     });
 
-    // Primary Actions: Dojo Flashcard + Peta 6 Biome (or Quick Stage)
+    // Primary Actions: Dojo Flashcard + Peta 6 Biome
     const halfW = Math.floor((cardW - 74) / 2);
     const dueTag = st.dueCount > 0 ? ` (${st.dueCount})` : '';
     const dojoBtn = createGlossyButton(this, {
-      x: cardX - halfW / 2 - 7, y: cardY + 102, w: halfW, h: 78, color: 'green', label: `⚡ Dojo${dueTag}`, fontSize: 20,
+      x: cardX - halfW / 2 - 7, y: cardY + cardH * 0.16, w: halfW, h: 72, color: 'green', label: `⚡ Dojo${dueTag}`, fontSize: 19,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('DojoScene');
@@ -297,8 +300,8 @@ export class LauncherScene extends Phaser.Scene {
     });
     const selBiome = BIOMES[Math.min(st.selectedBiomeIdx || 0, st.client.unlockedStage || 0)] || BIOMES[0];
     const mapBtn = createGlossyButton(this, {
-      x: cardX + halfW / 2 + 7, y: cardY + 102, w: halfW, h: 78, color: 'yellow',
-      label: `🗺️ Peta (${selBiome.idx + 1}/6)`, fontSize: 20,
+      x: cardX + halfW / 2 + 7, y: cardY + cardH * 0.16, w: halfW, h: 72, color: 'yellow',
+      label: `🗺️ Peta (${selBiome.idx + 1}/6)`, fontSize: 19,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('WorldMapScene');
@@ -316,15 +319,15 @@ export class LauncherScene extends Phaser.Scene {
     metaSpecs.forEach((m, i) => {
       const mx = cardX - cardW / 2 + 30 + mw / 2 + i * (mw + 10);
       const b = createGlossyButton(this, {
-        x: mx, y: cardY + 190, w: mw, h: 64, color: m.col, label: m.label, fontSize: 15, onClick: m.fn,
+        x: mx, y: cardY + cardH * 0.30, w: mw, h: 64, color: m.col, label: m.label, fontSize: mw < 120 ? 13 : 15, onClick: m.fn,
       });
       this.root.add(b);
     });
 
     // Quick Attack current biome pill at bottom
     const quickGo = createGlossyButton(this, {
-      x: cardX, y: cardY + 258, w: cardW - 60, h: 64, color: 'yellow',
-      label: `⚔️ Langsung Serang Stage ${selBiome.idx + 1}: ${selBiome.name}`, fontSize: 17,
+      x: cardX, y: cardY + cardH * 0.425, w: cardW - 60, h: 64, color: 'yellow',
+      label: `⚔️ Langsung Serang Stage ${selBiome.idx + 1}: ${selBiome.name}`, fontSize: cardW < 540 ? 15 : 17,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('BattleScene', { biomeIdx: selBiome.idx });

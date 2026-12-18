@@ -54,26 +54,34 @@ export class MetaScene extends Phaser.Scene {
     this.root.add([bg, dim]);
 
     const backBtn = createGlossyButton(this, {
-      x: 84, y: 44, w: 132, h: 64, color: 'grey', label: '← Pulau', fontSize: 18,
+      x: 78, y: 42, w: 120, h: 64, color: 'grey', label: '← Pulau', fontSize: 17,
       onClick: () => this.scene.start('LauncherScene'),
     });
+    const coinPill = createToonPanel(this, { x: w - (isPortrait ? 86 : 98), y: 42, w: isPortrait ? 140 : 168, h: 56, radius: 18, fill: 0xfefce8 });
+    const coinTxt = this.add.text(coinPill.x, 42, `🪙 ${st.client.coins || 0}`, {
+      fontFamily: FONTS.display, fontSize: '19px', fontStyle: 'bold', color: '#B45309',
+    }).setOrigin(0.5);
 
     const tabs = [
       { id: 'shop', label: '🎩 Toko' },
       { id: 'quests', label: '📜 Quest' },
       { id: 'ranks', label: '🏆 Skor' },
     ];
-    const tabW = isPortrait ? 132 : 175;
-    const tabStart = isPortrait ? w / 2 - 70 : w / 2 - 185;
+    const tabGap = 10;
+    const tabW = isPortrait
+      ? Math.floor((w - 40 - tabGap * 2) / 3)
+      : Math.min(175, Math.floor((w - 370 - tabGap * 2) / 3));
+    const tabY = isPortrait ? 108 : 42;
+    const tabCx = isPortrait ? w / 2 : Math.round((146 + (w - 196)) / 2);
     tabs.forEach((t, i) => {
       const b = createGlossyButton(this, {
-        x: tabStart + i * (tabW + 10),
-        y: 44,
+        x: tabCx + (i - 1) * (tabW + tabGap),
+        y: tabY,
         w: tabW,
         h: 64,
         color: this.tab === t.id ? 'yellow' : 'blue',
         label: t.label,
-        fontSize: 18,
+        fontSize: 17,
         onClick: () => {
           this.tab = t.id;
           this.note = '';
@@ -84,10 +92,6 @@ export class MetaScene extends Phaser.Scene {
       this.root.add(b);
     });
 
-    const coinPill = createToonPanel(this, { x: w - (isPortrait ? 78 : 115), y: 44, w: isPortrait ? 124 : 186, h: 56, radius: 18, fill: 0xfefce8 });
-    const coinTxt = this.add.text(coinPill.x, 44, `🪙 ${st.client.coins || 0}`, {
-      fontFamily: FONTS.display, fontSize: '20px', fontStyle: 'bold', color: '#B45309',
-    }).setOrigin(0.5);
     this.root.add([backBtn, coinPill, coinTxt]);
 
     if (this.tab === 'shop') this.renderShop(w, h, isPortrait);
@@ -97,9 +101,10 @@ export class MetaScene extends Phaser.Scene {
 
   renderShop(w, h, isPortrait) {
     const st = gameStore.state;
-    const previewX = isPortrait ? w / 2 : w * 0.22;
-    const previewY = isPortrait ? 210 : h * 0.48;
-    const pCard = createToonPanel(this, { x: previewX, y: previewY, w: isPortrait ? Math.min(640, w - 36) : 330, h: isPortrait ? 210 : 410, radius: 24 });
+    const sideW = Math.min(320, Math.floor(w * 0.27));
+    const previewX = isPortrait ? w / 2 : 24 + sideW / 2;
+    const previewY = isPortrait ? 256 : h * 0.52;
+    const pCard = createToonPanel(this, { x: previewX, y: previewY, w: isPortrait ? Math.min(640, w - 36) : sideW, h: isPortrait ? 195 : 420, radius: 24 });
     const avatar = createPetAvatar(this, {
       x: previewX - (isPortrait ? 130 : 0),
       y: previewY - (isPortrait ? 8 : 24),
@@ -120,15 +125,16 @@ export class MetaScene extends Phaser.Scene {
     const noteTxt = this.add.text(previewX + (isPortrait ? 85 : 0), previewY + (isPortrait ? 0 : 148),
       this.note || 'Ketuk topi, aura, atau dekorasi pulau\nuntuk mencoba & membeli!', {
         fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: PALETTE.css.toonBrown, align: 'center',
-        wordWrap: { width: isPortrait ? 280 : 290 },
+        wordWrap: { width: isPortrait ? 280 : sideW - 32 },
       }).setOrigin(0.5);
     this.root.add([pCard, previewDecor, avatar, noteTxt]);
 
     // Grid of Shop Items (15 items -> 3 cols portrait & landscape)
     const cols = 3;
-    const gridW = isPortrait ? Math.min(660, w - 32) : w * 0.63;
-    const gx0 = isPortrait ? w / 2 - gridW / 2 : w * 0.36;
-    const gy0 = isPortrait ? 340 : 108;
+    const gx0 = isPortrait ? 18 : 24 + sideW + 20;
+    const gridW = isPortrait ? Math.min(660, w - 36) : w - gx0 - 20;
+    const gxStart = isPortrait ? w / 2 - gridW / 2 : gx0;
+    const gy0 = isPortrait ? 372 : 108;
     const gap = 10;
     const cw = Math.floor((gridW - gap * (cols - 1)) / cols);
     const ch = isPortrait ? 82 : 78;
@@ -141,7 +147,7 @@ export class MetaScene extends Phaser.Scene {
     SHOP_ITEMS.forEach((item, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const bx = gx0 + col * (cw + gap) + cw / 2;
+      const bx = gxStart + col * (cw + gap) + cw / 2;
       const by = gy0 + row * (ch + gap) + ch / 2;
 
       const isFree = item.cost === 0;
@@ -190,21 +196,22 @@ export class MetaScene extends Phaser.Scene {
     const st = gameStore.state;
     const synced = syncDailyQuests(st.client.quests);
     const streakCount = st.client.streak?.count || 0;
-    const cardW = isPortrait ? Math.min(640, w - 36) : 760;
-    const cardH = isPortrait ? 680 : 510;
-    const panel = createToonPanel(this, { x: w / 2, y: h / 2 + 24, w: cardW, h: cardH, radius: 28 });
+    const cardW = Math.min(isPortrait ? 640 : 760, w - 36);
+    const cardH = Math.min(isPortrait ? 680 : 510, h - (isPortrait ? 180 : 120));
+    const cardY = (isPortrait ? 156 : 92) + cardH / 2;
+    const panel = createToonPanel(this, { x: w / 2, y: cardY, w: cardW, h: cardH, radius: 28 });
 
-    const head = this.add.text(w / 2, h / 2 + 24 - cardH / 2 + 48, `🔥 Streak Harian: ${streakCount} Hari Berturut-turut`, {
+    const head = this.add.text(w / 2, cardY - cardH / 2 + 44, `🔥 Streak Harian: ${streakCount} Hari Berturut-turut`, {
       fontFamily: FONTS.display, fontSize: isPortrait ? '22px' : '26px', fontStyle: 'bold', color: '#EA580C',
     }).setOrigin(0.5);
     this.root.add([panel, head]);
 
     DAILY_QUEST_DEFS.forEach((q, idx) => {
-      const qy = h / 2 + 24 - cardH / 2 + 135 + idx * 112;
+      const qy = cardY - cardH / 2 + 128 + idx * 108;
       const done = Boolean(synced.done[idx]);
       const val = Math.min(q.target, synced.prog?.[q.metric] || 0);
       const qCard = createToonPanel(this, {
-        x: w / 2, y: qy, w: cardW - 56, h: 90, radius: 18,
+        x: w / 2, y: qy, w: cardW - 56, h: 88, radius: 18,
         fill: done ? 0xdcfce7 : PALETTE.creamLight, stroke: done ? PALETTE.candyGreenDark : PALETTE.toonBrown, strokeWidth: 3, shadowAlpha: 0,
       });
       const qTxt = this.add.text(w / 2 - (cardW - 56) / 2 + 24, qy, `${done ? '✅' : '🎯'} ${q.title}\nProgres: ${val}/${q.target}  •  Hadiah: +${q.rewardCoins} 🪙`, {
@@ -215,7 +222,7 @@ export class MetaScene extends Phaser.Scene {
 
     const allDone = synced.done.every((x) => x === 1);
     const chestBtn = createGlossyButton(this, {
-      x: w / 2, y: h / 2 + 24 + cardH / 2 - 64, w: Math.min(420, cardW - 56), h: 74,
+      x: w / 2, y: cardY + cardH / 2 - 58, w: Math.min(420, cardW - 56), h: 72,
       color: allDone && !synced.claimed ? 'yellow' : 'grey',
       disabled: !allDone || synced.claimed,
       label: synced.claimed ? '🎁 Peti Harian Sudah Dibuka!' : allDone ? '🎁 BUKA PETI HARIAN (+80 🪙)!' : 'Selesaikan 3 Quest untuk Peti Harian',
@@ -225,7 +232,7 @@ export class MetaScene extends Phaser.Scene {
         gameStore.patchClient({ coins: (gameStore.state.client.coins || 0) + 80, quests: nextQuests });
         gameStore.persistProgress();
         gameAudio.playVictory();
-        burstParticles(this, w / 2, h / 2 + 120, PALETTE.actionGold, 28, 150);
+        burstParticles(this, w / 2, cardY + 120, PALETTE.actionGold, 28, 150);
         this.renderScene();
       },
     });
@@ -235,16 +242,17 @@ export class MetaScene extends Phaser.Scene {
   renderRanks(w, h, isPortrait) {
     const st = gameStore.state;
     const rows = Array.isArray(st.leaderboard) ? st.leaderboard.slice(0, 8) : [];
-    const cardW = isPortrait ? Math.min(640, w - 36) : 740;
-    const cardH = isPortrait ? 740 : 540;
-    const panel = createToonPanel(this, { x: w / 2, y: h / 2 + 24, w: cardW, h: cardH, radius: 28 });
-    const title = this.add.text(w / 2, h / 2 + 24 - cardH / 2 + 44, '🏆 Papan Peringkat Petualang', {
+    const cardW = Math.min(isPortrait ? 640 : 740, w - 36);
+    const cardH = Math.min(isPortrait ? 740 : 540, h - (isPortrait ? 180 : 120));
+    const cardY = (isPortrait ? 156 : 92) + cardH / 2;
+    const panel = createToonPanel(this, { x: w / 2, y: cardY, w: cardW, h: cardH, radius: 28 });
+    const title = this.add.text(w / 2, cardY - cardH / 2 + 44, '🏆 Papan Peringkat Petualang', {
       fontFamily: FONTS.display, fontSize: '26px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
     this.root.add([panel, title]);
 
     if (rows.length === 0) {
-      const empty = this.add.text(w / 2, h / 2 + 24, 'Belum ada skor tercatat di topik ini.', {
+      const empty = this.add.text(w / 2, cardY, 'Belum ada skor tercatat di topik ini.', {
         fontFamily: FONTS.body, fontSize: '18px', fontStyle: 'bold', color: '#64748B',
       }).setOrigin(0.5);
       this.root.add(empty);
@@ -252,7 +260,7 @@ export class MetaScene extends Phaser.Scene {
     }
 
     rows.forEach((r, idx) => {
-      const ry = h / 2 + 24 - cardH / 2 + 106 + idx * 54;
+      const ry = cardY - cardH / 2 + 104 + idx * 54;
       const isMe = (r.externalUserId && r.externalUserId === st.userId) || r.displayName === st.displayName;
       const rowCard = createToonPanel(this, {
         x: w / 2, y: ry, w: cardW - 56, h: 46, radius: 14,
