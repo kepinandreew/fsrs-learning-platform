@@ -24,7 +24,7 @@ export function createDefaultClientState(speciesId = 'fire', now = new Date()) {
     equipped: { hat: 'none', aura: 'none' },
     stageStars: {},
     streak: { count: 0, last: '' },
-    quests: { date: today, done: [0, 0, 0] },
+    quests: { date: today, done: [0, 0, 0], prog: { reviews: 0, corrects: 0, wins: 0 }, claimed: false },
     pace: { m: DEFAULT_NEW_PLAYER_M, recent: [] },
     tutorial: false,
     settings: { sfx: 1, bgm: 1, reduceMotion: 0 },
@@ -80,6 +80,12 @@ export function migrateClientState(raw, fallbackPoints = 0, now = new Date()) {
     quests: {
       date: typeof raw.quests?.date === 'string' ? raw.quests.date.slice(0, 10) : base.quests.date,
       done: Array.isArray(raw.quests?.done) ? raw.quests.done.slice(0, 3).map((x) => (x ? 1 : 0)) : [0, 0, 0],
+      prog: {
+        reviews: Math.max(0, Math.floor(Number(raw.quests?.prog?.reviews) || 0)),
+        corrects: Math.max(0, Math.floor(Number(raw.quests?.prog?.corrects) || 0)),
+        wins: Math.max(0, Math.floor(Number(raw.quests?.prog?.wins) || 0)),
+      },
+      claimed: Boolean(raw.quests?.claimed),
     },
     pace: {
       m: Number.isFinite(mVal) ? Math.max(0.85, Math.min(1.35, Number(mVal.toFixed(2)))) : DEFAULT_NEW_PLAYER_M,

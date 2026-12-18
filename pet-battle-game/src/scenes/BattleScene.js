@@ -17,6 +17,8 @@ import {
   computePlayerDamage, isUltimateReady, computeAnswerCoins, computeBattleStars,
 } from '../logic/damage.js';
 import { createToonPanel, createGlossyButton, createProgressBar } from '../ui/ToonWidgets.js';
+import { createPetAvatar } from '../ui/PetAvatar.js';
+import { advanceDailyQuests, updateDailyStreak } from '../logic/quests.js';
 import { burstParticles, spawnDamagePopup, playElementAttackFX } from '../fx/BattleFX.js';
 
 export class BattleScene extends Phaser.Scene {
@@ -96,9 +98,10 @@ export class BattleScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
     this.bgLayer.removeAll(true);
-    const bg = this.add.image(w / 2, h / 2, this.biome.bgKey);
+    const bgKey = this.textures.exists(this.biome.bgKey) ? this.biome.bgKey : 'bg_hutan_zamrud';
+    const bg = this.add.image(w / 2, h / 2, bgKey);
     bg.setScale(Math.max(w / bg.width, h / bg.height));
-    if (this.biome.idx > 0) bg.setTint(this.biome.skyTint);
+    if (bgKey === 'bg_hutan_zamrud' && this.biome.idx > 0) bg.setTint(this.biome.skyTint);
     this.bgLayer.add(bg);
   }
 
@@ -187,13 +190,12 @@ export class BattleScene extends Phaser.Scene {
   setPetPose(pose) {
     this.currentPetPose = pose;
     if (!this.petSprite) return;
-    const key = this.resolvePetTexKey(pose);
-    this.petSprite.setTexture(key);
-    const maxPx = this.isPortrait ? 215 : 275;
-    const evo = getEvolutionInfo(gameStore.state.exp, gameStore.state.client.speciesId);
-    const baseScale = Math.min(maxPx / this.petSprite.width, maxPx / this.petSprite.height) * Math.min(1.18, evo.scale);
-    this.petBaseScale = baseScale;
-    this.petSprite.setScale(baseScale);
+    if (this.petSprite.setPose) {
+      this.petSprite.setPose(pose);
+    } else {
+      const key = this.resolvePetTexKey(pose);
+      this.petSprite.setTexture(key);
+    }
   }
 
   layoutArena() {
@@ -202,9 +204,10 @@ export class BattleScene extends Phaser.Scene {
     this.isPortrait = h > w;
 
     this.bgLayer.removeAll(true);
-    const bg = this.add.image(w / 2, h / 2, this.biome.bgKey);
+    const bgKey = this.textures.exists(this.biome.bgKey) ? this.biome.bgKey : 'bg_hutan_zamrud';
+    const bg = this.add.image(w / 2, h / 2, bgKey);
     bg.setScale(Math.max(w / bg.width, h / bg.height));
-    if (this.biome.idx > 0) bg.setTint(this.biome.skyTint);
+    if (bgKey === 'bg_hutan_zamrud' && this.biome.idx > 0) bg.setTint(this.biome.skyTint);
     this.bgLayer.add(bg);
 
     this.petPos = this.isPortrait ? { x: Math.round(w * 0.27), y: Math.round(h * 0.35) } : { x: Math.round(w * 0.21), y: Math.round(h * 0.37) };
@@ -214,16 +217,31 @@ export class BattleScene extends Phaser.Scene {
     const petShadow = this.add.ellipse(this.petPos.x, this.petPos.y + (this.isPortrait ? 95 : 118), 190, 38, 0x0f172a, 0.34);
     const enemyShadow = this.add.ellipse(this.enemyPos.x, this.enemyPos.y + (this.isPortrait ? 95 : 118), 200, 40, 0x0f172a, 0.34);
 
-    this.petSprite = this.add.image(this.petPos.x, this.petPos.y, this.resolvePetTexKey(this.currentPetPose));
-    this.setPetPose(this.currentPetPose);
+    const st = gameStore.state;
+    this.petSprite = createPetAvatar(this, {
+      x: this.petPos.x,
+      y: this.petPos.y,
+      speciesId: st.client.speciesId,
+      exp: st.exp,
+      hatId: st.client.equipped?.hat || 'none',
+      auraId: st.client.equipped?.aura || 'aura_none',
+      pose: this.currentPetPose,
+      maxSize: this.isPortrait ? 205 : 265,
+    });
 
     const curWave = this.waves[this.waveIdx] || this.waves[0];
-    this.enemySprite = this.add.image(this.enemyPos.x, this.enemyPos.y, curWave.spriteKey);
+    const enemyTex = this.textures.exists(curWave.spriteKey) ? curWave.spriteKey : (curWave.isBoss ? 'boss_raja_slime' : 'enemy_jamur_hutan');
+    const enemyAura = this.biome.idx > 0 || curWave.isBoss
+      ? this.add.circle(this.enemyPos.x, this.enemyPos.y + 8, this.isPortrait ? 82 : 108, this.biome.accentHex, curWave.isBoss ? 0.22 : 0.14)
+        .setStrokeStyle(3, this.biome.accentHex, curWave.isBoss ? 0.72 : 0.45)
+      : null;
+    this.enemySprite = this.add.image(this.enemyPos.x, this.enemyPos.y, enemyTex);
     const enemyMaxPx = (this.isPortrait ? 200 : 265) * (curWave.isBoss ? 1.12 : 0.92);
     const eScale = Math.min(enemyMaxPx / this.enemySprite.width, enemyMaxPx / this.enemySprite.height);
     this.enemyBaseScale = eScale;
     this.enemySprite.setScale(eScale);
     if (curWave.phase2Triggered) this.enemySprite.setTint(0xffb4c0);
+    else if (this.biome.idx > 0) this.enemySprite.setTint(this.biome.skyTint);
 
     this.tweens.add({
       targets: this.petSprite,
@@ -242,7 +260,7 @@ export class BattleScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    this.actorLayer.add([petShadow, enemyShadow, this.petSprite, this.enemySprite]);
+    this.actorLayer.add([petShadow, enemyShadow, ...(enemyAura ? [enemyAura] : []), this.petSprite, this.enemySprite]);
     this.renderTopHud();
   }
 
@@ -855,13 +873,18 @@ export class BattleScene extends Phaser.Scene {
     const nextStageStars = { ...st.client.stageStars, [String(this.biomeIdx)]: Math.max(prevStars, stars) };
     const nextUnlocked = won ? Math.max(st.client.unlockedStage || 0, Math.min(5, this.biomeIdx + 1)) : st.client.unlockedStage || 0;
 
-    gameStore.patch({ points: st.points + bonusCoins });
+    const qUpd = advanceDailyQuests(st.client.quests, { corrects: this.sessionCorrect, wins: won ? 1 : 0 });
+    const nextStreak = updateDailyStreak(st.client.streak);
+
+    gameStore.patch({ points: st.points + bonusCoins + qUpd.rewardCoins });
     gameStore.patchClient({
       wins: (st.client.wins || 0) + (won ? 1 : 0),
-      coins: (st.client.coins || 0) + bonusCoins,
+      coins: (st.client.coins || 0) + bonusCoins + qUpd.rewardCoins,
       unlockedStage: nextUnlocked,
       stageStars: nextStageStars,
       pace: nextPace,
+      quests: qUpd.quests,
+      streak: nextStreak,
     });
 
     // Persist to backend in background so Result scene opens immediately without hanging on slow network

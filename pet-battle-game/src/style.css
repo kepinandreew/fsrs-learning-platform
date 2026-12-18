@@ -90,6 +90,50 @@ html, body {
 .toon-modal-card.is-wide {
   max-width: 520px;
 }
+.toon-modal-card.is-lab {
+  max-width: 780px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.toon-table-wrap {
+  max-height: 185px;
+  overflow: auto;
+  border: 2px solid #5B3A29;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.toon-table-title {
+  padding: 6px 10px;
+  background: #F3E3C3;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: #5B3A29;
+  position: sticky;
+  top: 0;
+}
+.toon-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+.toon-table th, .toon-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #E2E8F0;
+  text-align: left;
+  white-space: nowrap;
+}
+.toon-badge-retry {
+  background: #FFE4E6;
+  color: #BE123C;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.toon-chip.is-danger {
+  background: #FFE4E6;
+  color: #BE123C;
+}
 
 .toon-modal-header {
   display: flex;

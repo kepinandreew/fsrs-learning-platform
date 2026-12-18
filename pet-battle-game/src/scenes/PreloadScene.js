@@ -62,14 +62,29 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('icon_play', `${assetBase}/ui/icon_play.png`);
     this.load.image('icon_repeat', `${assetBase}/ui/icon_repeat.png`);
 
-    // Biome 1 Background & Monsters (4-pose Ignimon + Minion + Boss)
+    // Biome Backgrounds & Monsters (6 Biomes + 3 Species x 3 Evolution Stages)
     this.load.image('bg_hutan_zamrud', `${assetBase}/biomes/hutan_zamrud_bg.jpg`);
+    this.load.image('bg_pantai_kristal', `${assetBase}/biomes/pantai_kristal_bg.jpg`);
+    this.load.image('bg_gurun_emas', `${assetBase}/biomes/gurun_emas_bg.jpg`);
+    this.load.image('bg_gunung_salju', `${assetBase}/biomes/gunung_salju_bg.jpg`);
+    this.load.image('bg_tebing_senja', `${assetBase}/biomes/tebing_senja_bg.jpg`);
+    this.load.image('bg_kastil_bintang', `${assetBase}/biomes/kastil_bintang_bg.jpg`);
+
     this.load.image('ignimon_lv1_idle', `${assetBase}/monsters/ignimon_lv1_idle.png`);
     this.load.image('ignimon_lv1_attack', `${assetBase}/monsters/ignimon_lv1_attack.png`);
     this.load.image('ignimon_lv1_hurt', `${assetBase}/monsters/ignimon_lv1_hurt.png`);
     this.load.image('ignimon_lv1_happy', `${assetBase}/monsters/ignimon_lv1_happy.png`);
+    this.load.image('ignimon_lv2_idle', `${assetBase}/monsters/ignimon_lv2_idle.png`);
+    this.load.image('ignimon_lv3_idle', `${assetBase}/monsters/ignimon_lv3_idle.png`);
+
     this.load.image('aquamon_lv1_idle', `${assetBase}/monsters/aquamon_lv1_idle.png`);
+    this.load.image('aquamon_lv2_idle', `${assetBase}/monsters/aquamon_lv2_idle.png`);
+    this.load.image('aquamon_lv3_idle', `${assetBase}/monsters/aquamon_lv3_idle.png`);
+
     this.load.image('leafmon_lv1_idle', `${assetBase}/monsters/leafmon_lv1_idle.png`);
+    this.load.image('leafmon_lv2_idle', `${assetBase}/monsters/leafmon_lv2_idle.png`);
+    this.load.image('leafmon_lv3_idle', `${assetBase}/monsters/leafmon_lv3_idle.png`);
+
     this.load.image('enemy_jamur_hutan', `${assetBase}/monsters/jamur_hutan_idle.png`);
     this.load.image('boss_raja_slime', `${assetBase}/monsters/raja_slime_idle.png`);
 

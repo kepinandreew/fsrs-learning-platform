@@ -9,6 +9,8 @@ import { recordAnalyticsEvent } from '../core/analytics.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
 import { buildStudyQueue, getCardRarityFrame, computeStudyRewards } from '../logic/study.js';
 import { createToonPanel, createGlossyButton, createProgressBar } from '../ui/ToonWidgets.js';
+import { createPetAvatar } from '../ui/PetAvatar.js';
+import { advanceDailyQuests, updateDailyStreak } from '../logic/quests.js';
 import { burstParticles, spawnDamagePopup } from '../fx/BattleFX.js';
 
 export class DojoScene extends Phaser.Scene {
@@ -183,12 +185,14 @@ export class DojoScene extends Phaser.Scene {
 
     this.uiLayer.add([backBtn, stepCard, stepTxt, stepBar, manaPanel, manaTxt, manaBar]);
 
-    // Pet companion mascot (right side on landscape, top-center on portrait)
+    // Pet companion mascot with live Evolution + Hat + Aura
     const petX = isPortrait ? w / 2 : w * 0.78;
     const petY = isPortrait ? 205 : h * 0.44;
-    this.petSpr = this.add.image(petX, petY, this.resolvePetTex('idle'));
-    const maxPet = isPortrait ? 175 : 250;
-    this.petSpr.setScale(Math.min(maxPet / this.petSpr.width, maxPet / this.petSpr.height));
+    this.petSpr = createPetAvatar(this, {
+      x: petX, y: petY, speciesId: st.client.speciesId, exp: st.exp,
+      hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
+      pose: 'idle', maxSize: isPortrait ? 175 : 250,
+    });
     this.tweens.add({ targets: this.petSpr, y: petY - 8, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const statusBubble = createToonPanel(this, { x: petX, y: petY + (isPortrait ? 102 : 152), w: isPortrait ? Math.min(620, w - 40) : 340, h: 66, radius: 18 });
@@ -358,19 +362,29 @@ export class DojoScene extends Phaser.Scene {
       const { expGain, manaGain, coinsGain } = computeStudyRewards(rating);
       const st = gameStore.state;
       const nextMana = Math.min(100, (st.client.mana || 0) + manaGain);
+      const qUpd = advanceDailyQuests(st.client.quests, { reviews: 1 });
+      const nextStreak = updateDailyStreak(st.client.streak);
       this.sessionExp += expGain;
       this.sessionMana += manaGain;
       this.reviewedCount += 1;
 
       gameStore.patch({ points: st.points + coinsGain, exp: st.exp + expGain });
-      gameStore.patchClient({ coins: (st.client.coins || 0) + coinsGain, mana: nextMana });
+      gameStore.patchClient({
+        coins: (st.client.coins || 0) + coinsGain + qUpd.rewardCoins,
+        mana: nextMana,
+        quests: qUpd.quests,
+        streak: nextStreak,
+      });
 
+      const lg = res?.log || {};
+      const cd = res?.card || {};
       await recordAnalyticsEvent({
         kind: 'dojo_review',
         userId: st.userId,
         sessionId: this.sessionId,
         itemId: card.id,
         flashcardId: card.id,
+        cardFront: card.front,
         group: card.cardState,
         lastClaim: rating,
         isCorrect: rating !== 'AGAIN',
@@ -380,6 +394,14 @@ export class DojoScene extends Phaser.Scene {
         usedAudio: snap.usedAudio,
         audioDurationMs: snap.audioDurationMs,
         pauseDurationMs: snap.pauseDurationMs,
+        retrievability: lg.retrievability ?? null,
+        stabilityBefore: lg.stabilityBefore ?? null,
+        stabilityAfter: lg.stabilityAfter ?? cd.stability ?? null,
+        difficultyBefore: lg.difficultyBefore ?? null,
+        difficultyAfter: lg.difficultyAfter ?? cd.difficulty ?? null,
+        difficultyPenalty: lg.difficultyPenalty ?? null,
+        scheduledDays: cd.scheduledDays ?? null,
+        scheduledMinutes: cd.scheduledMinutes ?? null,
       });
 
       // Keep legacy AGAIN repeat once per session (§2 #12)
@@ -391,7 +413,7 @@ export class DojoScene extends Phaser.Scene {
       const nextText = c?.scheduledDays > 0 ? `${c.scheduledDays} hari lagi` : `${c?.scheduledMinutes || 1} mnt lagi`;
       this.statusLine = `+${expGain} EXP & +${manaGain}% ⚡Mana! • Jadwal: ${nextText}`;
       if (this.statusTxt) this.statusTxt.setText(this.statusLine);
-      if (this.petSpr) this.petSpr.setTexture(this.resolvePetTex(rating === 'AGAIN' ? 'idle' : 'happy'));
+      if (this.petSpr?.setPose) this.petSpr.setPose(rating === 'AGAIN' ? 'idle' : 'happy');
 
       // Mana orb flying from card to Mana bar
       if (this.cardGroup && this.manaBarTarget) {
@@ -442,8 +464,11 @@ export class DojoScene extends Phaser.Scene {
       fontFamily: FONTS.display, fontSize: '30px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
 
-    const petSpr = this.add.image(w / 2, h / 2 - 42, this.resolvePetTex('happy'));
-    petSpr.setScale(Math.min(200 / petSpr.width, 200 / petSpr.height));
+    const petSpr = createPetAvatar(this, {
+      x: w / 2, y: h / 2 - 42, speciesId: st.client.speciesId, exp: st.exp,
+      hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
+      pose: 'happy', maxSize: 200,
+    });
     burstParticles(this, w / 2, h / 2 - 45, PALETTE.actionGold, 20, 130);
 
     const stats = this.add.text(w / 2, h / 2 + 86,

@@ -1,5 +1,4 @@
-// DOM Overlays ONLY for real <input> text forms (Email/Password Auth & Parent-Gated API Settings — Plan §4.3 & §9.13)
-// Styled in Candy-Fantasy Toon Warm Cream (#FFF7E6) + Toon Brown (#5B3A29) so it feels 100% part of the Phaser game.
+// DOM Overlays ONLY for real <input> forms & Parent-Gated FSRS Lab (Locked Plan §4.3, §9.13, §9.14)
 import { PetBattleAPI } from '../core/api.js';
 import { gameStore } from '../core/store.js';
 import { gameAudio } from '../core/audio.js';
@@ -69,10 +68,7 @@ export function openAuthOverlay({ onAuthenticated }) {
 
   const setAlert = (msg, ok = false) => {
     const el = document.getElementById('pb-auth-alert');
-    if (!msg) {
-      el.classList.add('is-hidden');
-      return;
-    }
+    if (!msg) return el.classList.add('is-hidden');
     el.textContent = msg;
     el.className = `toon-alert ${ok ? 'is-ok' : 'is-err'}`;
   };
@@ -88,7 +84,7 @@ export function openAuthOverlay({ onAuthenticated }) {
     document.getElementById('pb-name-lbl').textContent = mode === 'reset' ? 'Nama Lengkap (sesuai saat daftar)' : 'Nama Petualang';
     document.getElementById('pb-pass-lbl').textContent = mode === 'reset' ? 'Kata Sandi Baru (min. 4 karakter)' : 'Kata Sandi';
     document.getElementById('pb-auth-submit').textContent =
-      mode === 'login' ? '🚀 Masuk ke Pulau Monster' : mode === 'register' ? '🥚 Daftar & Mulai!' : '🔑 Simpan Sandi Baru';
+      mode === 'login' ? '🚀 Masuk ke Pulau Monster' : mode === 'register' ? '🥚 Daftar & Pilih Telur!' : '🔑 Simpan Sandi Baru';
     document.getElementById('pb-forgot-btn').textContent = mode === 'reset' ? '← Kembali ke Masuk' : 'Lupa kata sandi?';
   };
 
@@ -144,35 +140,77 @@ export function openAuthOverlay({ onAuthenticated }) {
   };
 }
 
-export async function openParentSettingsOverlay({ onSaved }) {
+function fmtNum(v, digits = 2) {
+  return typeof v === 'number' && Number.isFinite(v) ? v.toFixed(digits) : '-';
+}
+
+function esc(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' }) {
   const cfg = PetBattleAPI.getConfig();
   const events = await listAnalyticsEvents(gameStore.state.userId);
   const honesty = computeHonestyReport(events);
   const root = ensureOverlayRoot();
   root.classList.add('is-open');
 
+  const dojoRows = events.filter((e) => e.kind === 'dojo_review').slice(-25).reverse();
+  const quizRows = events.filter((e) => e.kind === 'battle_quiz').slice(-25).reverse();
+
   const honestyStr = honesty.honestyIndexPct !== null
-    ? `${honesty.honestyIndexPct}% (${honesty.provenCount}/${honesty.totalSpotChecks} klaim GOOD/EASY terbukti)`
-    : 'Belum ada data spot-check (V)';
+    ? `${honesty.honestyIndexPct}% (${honesty.provenCount}/${honesty.totalSpotChecks} terbukti | EASY: ${honesty.byClaim.EASY.proven}/${honesty.byClaim.EASY.total}, GOOD: ${honesty.byClaim.GOOD.proven}/${honesty.byClaim.GOOD.total})`
+    : 'Belum ada spot-check (kelompok V)';
+
+  const dojoTableHtml = dojoRows.length
+    ? dojoRows.map((r) => {
+        const iv = r.scheduledDays > 0 ? `${r.scheduledDays}h` : `${r.scheduledMinutes || 1}m`;
+        return `<tr>
+          <td>${esc(r.cardFront || r.itemId)}</td>
+          <td><b>${esc(r.lastClaim)}</b>${r.retry ? ' <span class="toon-badge-retry">retry</span>' : ''}</td>
+          <td>${fmtNum(r.retrievability)}</td>
+          <td>${fmtNum(r.stabilityBefore)}→${fmtNum(r.stabilityAfter)}</td>
+          <td>${fmtNum(r.difficultyBefore, 1)}→${fmtNum(r.difficultyAfter, 1)}</td>
+          <td>${fmtNum(r.difficultyPenalty)}</td>
+          <td>${iv}</td>
+          <td>${Math.round(r.responseTimeMs || 0)}ms</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="8">Belum ada log review Dojo.</td></tr>';
+
+  const quizTableHtml = quizRows.length
+    ? quizRows.map((q) => `<tr>
+        <td><b>${esc(q.group)}</b>${q.fallbackFlag ? ` (${esc(q.fallbackFlag)})` : ''}</td>
+        <td>${esc(q.lastClaim || '-')}</td>
+        <td>${q.timeout ? '⏰ Timeout' : q.isCorrect ? '✅ Benar' : '❌ Salah'}</td>
+        <td>${esc(q.hitZone || '-')}</td>
+        <td>${Math.round(q.responseTimeMs || 0)}ms / ${Math.round((q.budgetMs || 0) / 1000)}s</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5">Belum ada log kuis Battle.</td></tr>';
 
   root.innerHTML = `
     <div class="toon-modal-backdrop">
-      <div class="toon-modal-card is-wide">
+      <div class="toon-modal-card is-lab">
         <div class="toon-modal-header">
-          <h2>⚙️ Pengaturan API & Mini FSRS Lab</h2>
+          <h2>⚙️ Pengaturan &amp; FSRS Lab Penguji</h2>
           <button type="button" class="toon-close-btn" id="pb-cfg-close">✕</button>
         </div>
-        <div class="toon-form">
+        <div class="toon-tabs">
+          <button type="button" id="pb-subtab-api" class="toon-tab ${initialTab === 'api' ? 'is-active' : ''}">⚙️ Koneksi API &amp; Opsi</button>
+          <button type="button" id="pb-subtab-lab" class="toon-tab ${initialTab === 'lab' ? 'is-active' : ''}">📊 FSRS Lab (${events.length})</button>
+        </div>
+
+        <div id="pb-pane-api" class="${initialTab === 'api' ? '' : 'is-hidden'} toon-form">
           <div class="toon-field">
             <label>Mode Koneksi Server</label>
             <div class="toon-tabs">
               <button type="button" data-mode="live" class="toon-tab ${cfg.mode === 'live' ? 'is-active' : ''}">🌐 Server REST API Asli</button>
-              <button type="button" data-mode="mock" class="toon-tab ${cfg.mode === 'mock' ? 'is-active' : ''}">🧪 Mode Demo Lab (Offline)</button>
+              <button type="button" data-mode="mock" class="toon-tab ${cfg.mode === 'mock' ? 'is-active' : ''}">🧪 Mode Demo Lab</button>
             </div>
           </div>
           <div class="toon-field">
             <label for="pb-cfg-url">Base URL Backend</label>
-            <input id="pb-cfg-url" type="url" value="${cfg.baseUrl}" />
+            <input id="pb-cfg-url" type="url" value="${esc(cfg.baseUrl)}" />
             <div class="toon-preset-row">
               <button type="button" id="pb-preset-local" class="toon-chip">Localhost :3000</button>
               <button type="button" id="pb-preset-cloud" class="toon-chip">Cloud Vercel</button>
@@ -180,21 +218,59 @@ export async function openParentSettingsOverlay({ onSaved }) {
           </div>
           <div class="toon-field">
             <label for="pb-cfg-key">X-API-Key Aplikasi</label>
-            <input id="pb-cfg-key" type="text" value="${cfg.apiKey}" />
+            <input id="pb-cfg-key" type="text" value="${esc(cfg.apiKey)}" />
           </div>
-          <div class="toon-lab-box">
-            <strong>📊 Ringkasan Penguji Cerdas (Lokal):</strong>
-            <div>Total log lokal: <b>${events.length}</b> kejadian • Indeks Kejujuran: <b>${honestyStr}</b></div>
-            <div class="toon-preset-row" style="margin-top:8px">
-              <button type="button" id="pb-export-csv" class="toon-chip">⬇ Ekspor CSV Lokal</button>
-              <button type="button" id="pb-clear-log" class="toon-chip">🗑 Bersihkan Log Lokal</button>
-            </div>
+          <div class="toon-preset-row">
+            <button type="button" id="pb-opt-motion" class="toon-chip">${gameStore.state.client.settings?.reduceMotion ? '✨ Kurangi Gerakan: ON' : '✨ Kurangi Gerakan: OFF'}</button>
+            <button type="button" id="pb-opt-tour" class="toon-chip">🥚 Ulangi Tutorial Telur</button>
           </div>
           <button type="button" id="pb-cfg-save" class="toon-submit-btn">💾 Simpan Pengaturan</button>
+        </div>
+
+        <div id="pb-pane-lab" class="${initialTab === 'lab' ? '' : 'is-hidden'} toon-form">
+          <div class="toon-lab-box">
+            <div><strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> ${honestyStr}</div>
+            <div class="toon-preset-row" style="margin-top:8px">
+              <button type="button" id="pb-export-csv" class="toon-chip">⬇ Ekspor CSV</button>
+              <button type="button" id="pb-export-json" class="toon-chip">⬇ Ekspor JSON</button>
+              <button type="button" id="pb-clear-log" class="toon-chip">🗑 Hapus Log Lokal</button>
+              <button type="button" id="pb-reset-server" class="toon-chip is-danger">⚠️ Reset Data Uji Server</button>
+            </div>
+            <div id="pb-lab-msg" style="margin-top:6px;font-weight:800;color:#0F766E;"></div>
+          </div>
+
+          <div class="toon-table-wrap">
+            <div class="toon-table-title">Log Review Dojo (FSRS-5)</div>
+            <table class="toon-table">
+              <thead><tr><th>Kartu</th><th>Rate</th><th>R</th><th>S (B→A)</th><th>D (B→A)</th><th>Penalti</th><th>Intv</th><th>Resp</th></tr></thead>
+              <tbody>${dojoTableHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="toon-table-wrap">
+            <div class="toon-table-title">Log Kuis Battle (Penguji Cerdas P/V/F)</div>
+            <table class="toon-table">
+              <thead><tr><th>Kelompok</th><th>Klaim</th><th>Hasil</th><th>Zona</th><th>Resp / Budget</th></tr></thead>
+              <tbody>${quizTableHtml}</tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
   `;
+
+  document.getElementById('pb-subtab-api').onclick = () => {
+    document.getElementById('pb-subtab-api').classList.add('is-active');
+    document.getElementById('pb-subtab-lab').classList.remove('is-active');
+    document.getElementById('pb-pane-api').classList.remove('is-hidden');
+    document.getElementById('pb-pane-lab').classList.add('is-hidden');
+  };
+  document.getElementById('pb-subtab-lab').onclick = () => {
+    document.getElementById('pb-subtab-lab').classList.add('is-active');
+    document.getElementById('pb-subtab-api').classList.remove('is-active');
+    document.getElementById('pb-pane-lab').classList.remove('is-hidden');
+    document.getElementById('pb-pane-api').classList.add('is-hidden');
+  };
 
   let selectedMode = cfg.mode;
   root.querySelectorAll('button[data-mode]').forEach((b) => {
@@ -207,19 +283,50 @@ export async function openParentSettingsOverlay({ onSaved }) {
   document.getElementById('pb-preset-cloud').onclick = () => { document.getElementById('pb-cfg-url').value = PetBattleAPI.DEFAULT_CLOUD_URL; };
   document.getElementById('pb-cfg-close').onclick = () => closeDomOverlay();
 
-  document.getElementById('pb-export-csv').onclick = async () => {
-    const all = await listAnalyticsEvents();
-    const csv = exportAnalyticsCsv(all);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `pet-battle-fsrs-analytics-${Date.now()}.csv`;
-    a.click();
+  document.getElementById('pb-opt-motion').onclick = (e) => {
+    const nextVal = gameStore.state.client.settings?.reduceMotion ? 0 : 1;
+    gameStore.patchClient({ settings: { ...gameStore.state.client.settings, reduceMotion: nextVal } });
+    gameStore.persistProgress();
+    e.currentTarget.textContent = nextVal ? '✨ Kurangi Gerakan: ON' : '✨ Kurangi Gerakan: OFF';
+  };
+  document.getElementById('pb-opt-tour').onclick = () => {
+    closeDomOverlay();
+    window.__PET_BATTLE_GAME__?.scene.start('OnboardingScene');
   };
 
+  const dl = (content, filename, mime) => {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  };
+  document.getElementById('pb-export-csv').onclick = async () => dl(exportAnalyticsCsv(await listAnalyticsEvents()), `pet-battle-fsrs-${Date.now()}.csv`, 'text/csv;charset=utf-8');
+  document.getElementById('pb-export-json').onclick = async () => dl(JSON.stringify(await listAnalyticsEvents(), null, 2), `pet-battle-fsrs-${Date.now()}.json`, 'application/json');
   document.getElementById('pb-clear-log').onclick = async () => {
     await clearLocalAnalytics();
-    closeDomOverlay();
+    openParentSettingsOverlay({ onSaved, initialTab: 'lab' });
+  };
+
+  let resetArmed = false;
+  document.getElementById('pb-reset-server').onclick = async (e) => {
+    const msgEl = document.getElementById('pb-lab-msg');
+    if (!gameStore.state.userId) {
+      msgEl.textContent = 'Masuk akun dulu sebelum mereset data uji.';
+      return;
+    }
+    if (!resetArmed) {
+      resetArmed = true;
+      e.currentTarget.textContent = '⚠️ Klik Sekali Lagi untuk KONFIRMASI RESET!';
+      return;
+    }
+    await PetBattleAPI.resetProgress(gameStore.state.userId, gameStore.state.selectedDeckId).catch((err) => {
+      msgEl.textContent = err.message;
+    });
+    await clearLocalAnalytics();
+    await gameStore.refreshDeckData().catch(() => null);
+    msgEl.textContent = 'Data FSRS & progress uji berhasil di-reset!';
+    if (onSaved) onSaved();
   };
 
   document.getElementById('pb-cfg-save').onclick = async () => {

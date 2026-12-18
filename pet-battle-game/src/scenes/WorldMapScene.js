@@ -1,0 +1,137 @@
+// Fase 6: 6-Biome Adventure World Map Scene (2 Orientations, Stars 0-3, Sequential Unlock, Boss Preview)
+import Phaser from 'phaser';
+import { PALETTE, FONTS } from '../data/palette.js';
+import { BIOMES } from '../data/biomes.js';
+import { gameStore } from '../core/store.js';
+import { createToonPanel, createGlossyButton } from '../ui/ToonWidgets.js';
+
+export class WorldMapScene extends Phaser.Scene {
+  constructor() {
+    super({ key: 'WorldMapScene' });
+  }
+
+  init() {
+    this._alive = true;
+    this.selectedIdx = Math.min(gameStore.state.selectedBiomeIdx || 0, gameStore.state.client.unlockedStage || 0);
+  }
+
+  create() {
+    this._alive = true;
+    this.root = this.add.container(0, 0);
+    this.scale.on('resize', this.renderMap, this);
+    this.events.once('shutdown', () => {
+      this._alive = false;
+      this.scale.off('resize', this.renderMap, this);
+    });
+    this.renderMap();
+  }
+
+  renderMap() {
+    if (!this._alive || !this.root) return;
+    this.root.removeAll(true);
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const isPortrait = h > w;
+    const st = gameStore.state;
+    const unlocked = Math.max(0, Math.min(5, st.client.unlockedStage || 0));
+
+    const bg = this.add.image(w / 2, h / 2, 'bg_hutan_zamrud');
+    bg.setScale(Math.max(w / bg.width, h / bg.height)).setTint(0xbae6fd);
+    const dim = this.add.rectangle(w / 2, h / 2, w, h, 0x0f172a, 0.35);
+    this.root.add([bg, dim]);
+
+    const backBtn = createGlossyButton(this, {
+      x: 84, y: 44, w: 132, h: 64, color: 'grey', label: '← Pulau', fontSize: 18,
+      onClick: () => this.scene.start('LauncherScene'),
+    });
+    const head = createToonPanel(this, { x: isPortrait ? w / 2 + 64 : w / 2, y: 44, w: isPortrait ? w - 190 : 460, h: 58, radius: 18 });
+    const headTxt = this.add.text(head.x, 44, '🗺️ Peta Petualangan (6 Biome)', {
+      fontFamily: FONTS.display, fontSize: isPortrait ? '19px' : '24px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    }).setOrigin(0.5);
+    this.root.add([backBtn, head, headTxt]);
+
+    // Winding 6-stage path
+    const pts = isPortrait
+      ? [
+          { x: w * 0.28, y: h * 0.22 }, { x: w * 0.72, y: h * 0.27 },
+          { x: w * 0.28, y: h * 0.38 }, { x: w * 0.72, y: h * 0.44 },
+          { x: w * 0.28, y: h * 0.55 }, { x: w * 0.72, y: h * 0.61 },
+        ]
+      : [
+          { x: w * 0.14, y: h * 0.44 }, { x: w * 0.28, y: h * 0.28 },
+          { x: w * 0.43, y: h * 0.47 }, { x: w * 0.58, y: h * 0.28 },
+          { x: w * 0.73, y: h * 0.47 }, { x: w * 0.87, y: h * 0.31 },
+        ];
+
+    const pathG = this.add.graphics();
+    pathG.lineStyle(8, 0xfef3c7, 0.85);
+    for (let i = 0; i < pts.length - 1; i++) {
+      pathG.lineBetween(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+    }
+    this.root.add(pathG);
+
+    BIOMES.forEach((b, idx) => {
+      const p = pts[idx];
+      const isUnlocked = idx <= unlocked;
+      const isSel = idx === this.selectedIdx;
+      const stars = Number(st.client.stageStars?.[String(idx)]) || 0;
+
+      const node = this.add.container(p.x, p.y);
+      const circle = this.add.circle(0, 0, isSel ? 46 : 38, isUnlocked ? b.accentHex : 0x64748b, 1)
+        .setStrokeStyle(5, isSel ? PALETTE.actionGold : PALETTE.toonBrown);
+      const numTxt = this.add.text(0, -4, isUnlocked ? String(idx + 1) : '🔒', {
+        fontFamily: FONTS.display, fontSize: '26px', fontStyle: 'bold', color: '#FFFFFF', stroke: PALETTE.css.toonBrown, strokeThickness: 5,
+      }).setOrigin(0.5);
+      const starStr = isUnlocked ? '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) : 'Terkunci';
+      const subTxt = this.add.text(0, 48, `${b.name}\n${starStr}`, {
+        fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#FFFFFF',
+        stroke: PALETTE.css.toonBrown, strokeThickness: 4, align: 'center',
+      }).setOrigin(0.5, 0);
+      node.add([circle, numTxt, subTxt]);
+
+      node.setSize(96, 110).setInteractive({ useHandCursor: isUnlocked });
+      node.on('pointerdown', () => {
+        if (!isUnlocked) return;
+        this.selectedIdx = idx;
+        gameStore.patch({ selectedBiomeIdx: idx });
+        this.renderMap();
+      });
+      this.root.add(node);
+    });
+
+    // Selected Biome Boss Preview Card at bottom
+    const sel = BIOMES[this.selectedIdx] || BIOMES[0];
+    const cardW = isPortrait ? Math.min(660, w - 32) : 920;
+    const cardH = isPortrait ? 270 : 170;
+    const cardY = isPortrait ? h - 165 : h - 115;
+    const card = createToonPanel(this, { x: w / 2, y: cardY, w: cardW, h: cardH, radius: 24 });
+
+    const bossKey = this.textures.exists(sel.boss.spriteKey) ? sel.boss.spriteKey : 'boss_raja_slime';
+    const bossImg = this.add.image(w / 2 - cardW / 2 + 86, cardY - (isPortrait ? 45 : 0), bossKey);
+    bossImg.setScale(Math.min(125 / bossImg.width, 125 / bossImg.height));
+    if (sel.idx > 0 && bossKey === 'boss_raja_slime') bossImg.setTint(sel.skyTint);
+
+    const infoX = isPortrait ? w / 2 + 45 : w / 2 - 40;
+    const infoTxt = this.add.text(infoX, cardY - (isPortrait ? 46 : 4),
+      `Stage ${sel.idx + 1}: ${sel.name}\nBoss: ${sel.boss.name} (${sel.boss.maxHp} HP • Elemen ${sel.boss.element})`, {
+        fontFamily: FONTS.display, fontSize: isPortrait ? '20px' : '22px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+        wordWrap: { width: isPortrait ? cardW - 190 : 460 }, align: 'center',
+      }).setOrigin(0.5);
+
+    const goBtn = createGlossyButton(this, {
+      x: isPortrait ? w / 2 : w / 2 + cardW / 2 - 155,
+      y: isPortrait ? cardY + 68 : cardY,
+      w: isPortrait ? cardW - 56 : 260,
+      h: 74,
+      color: 'yellow',
+      label: '⚔️ SERANG STAGE INI!',
+      fontSize: 20,
+      onClick: () => {
+        gameStore.patch({ selectedBiomeIdx: sel.idx });
+        this.scene.start('BattleScene', { biomeIdx: sel.idx });
+      },
+    });
+
+    this.root.add([card, bossImg, infoTxt, goBtn]);
+  }
+}

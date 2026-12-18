@@ -3,6 +3,9 @@ import Phaser from 'phaser';
 import './style.css';
 import { PreloadScene } from './scenes/PreloadScene.js';
 import { LauncherScene } from './scenes/LauncherScene.js';
+import { OnboardingScene } from './scenes/OnboardingScene.js';
+import { WorldMapScene } from './scenes/WorldMapScene.js';
+import { MetaScene } from './scenes/MetaScene.js';
 import { DojoScene } from './scenes/DojoScene.js';
 import { BattleScene } from './scenes/BattleScene.js';
 import { BattleResultScene } from './scenes/BattleResultScene.js';
@@ -41,7 +44,16 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [PreloadScene, LauncherScene, DojoScene, BattleScene, BattleResultScene],
+  scene: [
+    PreloadScene,
+    LauncherScene,
+    OnboardingScene,
+    WorldMapScene,
+    MetaScene,
+    DojoScene,
+    BattleScene,
+    BattleResultScene,
+  ],
 });
 
 let resizeTimer = null;

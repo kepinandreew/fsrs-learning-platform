@@ -9,8 +9,8 @@ export const SPECIES = {
     auraHex: 0xf97316,
     stages: [
       { stage: 1, name: 'Ignimon', title: 'Lv.1 Bayi Api', scale: 1.0, spritePrefix: 'ignimon_lv1' },
-      { stage: 2, name: 'Blazeon', title: 'Lv.2 Ksatria Bara', scale: 1.18, spritePrefix: 'ignimon_lv1' },
-      { stage: 3, name: 'Solarex', title: 'Lv.3 Raja Matahari', scale: 1.4, spritePrefix: 'ignimon_lv1' },
+      { stage: 2, name: 'Blazeon', title: 'Lv.2 Ksatria Bara', scale: 1.18, spritePrefix: 'ignimon_lv2' },
+      { stage: 3, name: 'Solarex', title: 'Lv.3 Raja Matahari', scale: 1.4, spritePrefix: 'ignimon_lv3' },
     ],
   },
   water: {
@@ -22,8 +22,8 @@ export const SPECIES = {
     auraHex: 0x0284c7,
     stages: [
       { stage: 1, name: 'Aquamon', title: 'Lv.1 Bayi Tirta', scale: 1.0, spritePrefix: 'aquamon_lv1' },
-      { stage: 2, name: 'Tidalon', title: 'Lv.2 Penjaga Arus', scale: 1.18, spritePrefix: 'aquamon_lv1' },
-      { stage: 3, name: 'Poseidra', title: 'Lv.3 Raja Samudra', scale: 1.4, spritePrefix: 'aquamon_lv1' },
+      { stage: 2, name: 'Tidalon', title: 'Lv.2 Penjaga Arus', scale: 1.18, spritePrefix: 'aquamon_lv2' },
+      { stage: 3, name: 'Poseidra', title: 'Lv.3 Raja Samudra', scale: 1.4, spritePrefix: 'aquamon_lv3' },
     ],
   },
   leaf: {
@@ -35,8 +35,8 @@ export const SPECIES = {
     auraHex: 0x16a34a,
     stages: [
       { stage: 1, name: 'Leafmon', title: 'Lv.1 Bayi Rimba', scale: 1.0, spritePrefix: 'leafmon_lv1' },
-      { stage: 2, name: 'Floraon', title: 'Lv.2 Sayap Mekar', scale: 1.18, spritePrefix: 'leafmon_lv1' },
-      { stage: 3, name: 'Sylvarch', title: 'Lv.3 Raja Rimba', scale: 1.4, spritePrefix: 'leafmon_lv1' },
+      { stage: 2, name: 'Floraon', title: 'Lv.2 Sayap Mekar', scale: 1.18, spritePrefix: 'leafmon_lv2' },
+      { stage: 3, name: 'Sylvarch', title: 'Lv.3 Raja Rimba', scale: 1.4, spritePrefix: 'leafmon_lv3' },
     ],
   },
 };
