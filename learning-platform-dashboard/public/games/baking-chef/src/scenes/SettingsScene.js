@@ -38,19 +38,35 @@
       });
       const title = this.add.text(padX + 62, topY, 'Pengaturan', {
         fontFamily: 'Fredoka, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#3B1F14',
-      }).setOrigin(0, 0.5);
+      }).setOrigin(0, 0.5).setInteractive();
+      // Hidden Dev/Teacher API Config: tahan 1.5 detik pada judul "Pengaturan"
+      let holdTimer = null;
+      title.on('pointerdown', () => {
+        holdTimer = this.time.delayedCall(1500, () => {
+          const cfg = api.getConfig();
+          const nu = window.prompt('API Base URL:', cfg.baseUrl);
+          if (nu === null) return;
+          const nk = window.prompt('X-API-Key:', cfg.apiKey);
+          if (nk === null) return;
+          api.saveConfig({ baseUrl: nu, apiKey: nk });
+          uiKit.showToast(this, 'Konfigurasi API diperbarui!', 0x3ddbb2);
+        });
+      });
+      title.on('pointerup', () => { if (holdTimer) { holdTimer.remove(); holdTimer = null; } });
+      title.on('pointerout', () => { if (holdTimer) { holdTimer.remove(); holdTimer = null; } });
       this.layer.add([backBtn, title]);
 
-      const boxW = Math.min(w - padX * 2, 560);
-      const boxH = Math.min(h - topY - 60, 480);
-      const boxY = topY + 36 + boxH / 2;
+      const boxW = Math.min(w - padX * 2, 600);
+      const boxH = Math.min(h - topY - 56, 510);
+      const boxY = topY + 34 + boxH / 2;
       const panel = uiKit.makePanel(this, w / 2, boxY, boxW, boxH, { radius: 28, fill: 0xfffdf9 });
       this.layer.add(panel);
 
+      const voiceVolVal = s.voiceVol !== undefined ? Number(s.voiceVol) : 0.95;
       const rows = [
-        { label: '🎵 Volume Musik', type: 'slider', key: 'musicVol', value: s.musicVol, color: 0xff4f81 },
-        { label: '🔔 Efek Suara', type: 'slider', key: 'sfxVol', value: s.sfxVol, color: 0xffc83d },
-        { label: '🗣️ Suara Chef Pip', type: 'toggle', on: s.voiceEnabled, next: () => appStore.updateSettings({ voiceEnabled: !s.voiceEnabled }) },
+        { label: '🎵 Musik (BGM)', type: 'slider', key: 'musicVol', value: s.musicVol, color: 0xff4f81 },
+        { label: '🔔 Efek Suara', type: 'slider', key: 'sfxVol', value: s.sfxVol, color: 0xffc83d, testSfx: 'sfx_coin' },
+        { label: '🗣️ Suara Pip', type: 'slider', key: 'voiceVol', value: voiceVolVal, color: 0x3ddbb2, testVoice: 'voice_good_1' },
         { label: '🔊 Baca Soal Otomatis', type: 'toggle', on: s.autoRead, next: () => appStore.updateSettings({ autoRead: !s.autoRead }) },
         { label: '🐢 Kurangi Gerakan', type: 'toggle', on: s.reduceMotion, next: () => appStore.updateSettings({ reduceMotion: !s.reduceMotion }) },
       ];
@@ -70,16 +86,31 @@
         }).setOrigin(0, 0.5));
 
         if (r.type === 'slider') {
-          const trackW = isLandscape ? Math.min(200, boxW * 0.36) : Math.min(136, boxW * 0.34);
-          const pctW = 54;
-          const trackLeft = w / 2 + boxW / 2 - 24 - pctW - trackW;
+          const hasTest = Boolean(r.testSfx || r.testVoice) && isLandscape;
+          const testW = hasTest ? 52 : 0;
+          const testGap = hasTest ? 10 : 0;
+          const trackW = isLandscape ? Math.min(180, boxW * 0.30) : Math.min(128, boxW * 0.32);
+          const pctW = 50;
+          const trackLeft = w / 2 + boxW / 2 - 24 - testW - testGap - pctW - trackW;
           const trackH = 16;
 
           const trackGfx = this.add.graphics();
-          const knob = this.add.circle(0, y, 14, r.color).setStrokeStyle(3, 0x3b1f14, 1);
-          const pctTxt = this.add.text(w / 2 + boxW / 2 - 22, y, `${Math.round(r.value * 100)}%`, {
-            fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '16px' : '14px', fontStyle: 'bold', color: '#3B1F14',
+          const knob = this.add.circle(0, y, 13, r.color).setStrokeStyle(3, 0x3b1f14, 1);
+          const pctTxt = this.add.text(w / 2 + boxW / 2 - 22 - testW - testGap, y, `${Math.round(r.value * 100)}%`, {
+            fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '15px' : '13px', fontStyle: 'bold', color: '#3B1F14',
           }).setOrigin(1, 0.5);
+
+          if (hasTest) {
+            const tBtn = uiKit.makeCandyButton(this, w / 2 + boxW / 2 - 22 - testW / 2, y, testW, 34, 'Tes', {
+              variant: 'sky', fontSize: '12px', radius: 12,
+              onClick: () => {
+                if (!root.ChefBC.audio) return;
+                if (r.testVoice) root.ChefBC.audio.playVoice(r.testVoice);
+                else if (r.testSfx) root.ChefBC.audio.playSfx(r.testSfx);
+              },
+            });
+            this.layer.add(tBtn);
+          }
 
           const drawSlider = (val) => {
             const v = Math.max(0, Math.min(1, Number(val) || 0));
@@ -105,9 +136,11 @@
             drawSlider(clamped);
             const patch = { muted: false };
             patch[r.key] = clamped;
+            if (r.key === 'voiceVol') patch.voiceEnabled = clamped > 0;
             appStore.updateSettings(patch);
-            if (playPreview && r.key === 'sfxVol' && root.ChefBC.audio) {
-              root.ChefBC.audio.playSfx('sfx_pop');
+            if (playPreview && root.ChefBC.audio) {
+              if (r.key === 'sfxVol') root.ChefBC.audio.playSfx('sfx_pop');
+              else if (r.key === 'voiceVol' && clamped > 0) root.ChefBC.audio.playVoice('voice_good_1');
             }
           };
 
@@ -192,24 +225,6 @@
         },
       });
       this.layer.add(logoutBtn);
-
-      // Hidden Dev/Teacher API Config (hold 1.5s)
-      let holdTimer = null;
-      const devBtn = uiKit.makeIconButton(this, w - padX - 24, h - 28, 38, '🔧', {
-        onPressStart: () => {
-          holdTimer = this.time.delayedCall(1500, () => {
-            const cfg = api.getConfig();
-            const nu = window.prompt('API Base URL:', cfg.baseUrl);
-            if (nu === null) return;
-            const nk = window.prompt('X-API-Key:', cfg.apiKey);
-            if (nk === null) return;
-            api.saveConfig({ baseUrl: nu, apiKey: nk });
-            uiKit.showToast(this, 'Konfigurasi API diperbarui!', 0x3ddbb2);
-          });
-        },
-        onPressEnd: () => { if (holdTimer) { holdTimer.remove(); holdTimer = null; } },
-      }).setAlpha(0.55);
-      this.layer.add(devBtn);
     }
   }
 

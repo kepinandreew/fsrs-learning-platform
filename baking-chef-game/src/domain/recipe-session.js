@@ -13,6 +13,7 @@
       combo: 0,
       maxCombo: 0,
       sessionScore: 0,
+      missedItems: [],
       boostUsedInStep: false,
       busy: false,
       startMs: Date.now(),

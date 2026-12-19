@@ -64,6 +64,13 @@
       return st.muted ? 0 : Math.max(0, Math.min(1, st.sfxVol));
     }
 
+    function effectiveVoiceVol() {
+      const st = store.state.settings;
+      if (st.muted || !st.voiceEnabled) return 0;
+      const base = st.voiceVol !== undefined ? Number(st.voiceVol) : 0.95;
+      return Math.max(0, Math.min(1, base));
+    }
+
     function applyVolumes() {
       if (!soundMgr) return;
       soundMgr.mute = Boolean(store.state.settings.muted);
@@ -138,7 +145,7 @@
         duckEnd();
       }
       try {
-        const v = soundMgr.add(key, { volume: Math.min(1, effectiveSfxVol() * 1.05) });
+        const v = soundMgr.add(key, { volume: effectiveVoiceVol() });
         currentVoiceSound = v;
         duckStart();
         v.once('complete', () => {

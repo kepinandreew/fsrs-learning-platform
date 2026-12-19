@@ -13,11 +13,11 @@
       this.timerEvent = null;
     }
 
-    create() {
+    create(data) {
       const { appStore, recipeSession, deckSync, orderBuilder, sceneFlow, audio, uiKit } = root.ChefBC;
       sceneFlow.fadeInScene(this);
 
-      const order = appStore.getSelectedOrder();
+      const order = (data && data.retryOrder) ? data.retryOrder : appStore.getSelectedOrder();
       if (!order || !order.items || order.items.length === 0) {
         uiKit.showToast(this, 'Topik ini belum memiliki soal memasak.', 0xff8a5b);
         sceneFlow.transitionTo(this, 'HubScene');
@@ -411,7 +411,10 @@
       toElim.forEach((i) => this.eliminatedSet.add(i));
 
       if (this.bowlRef) fx.burstStars(this, this.bowlRef.x, this.bowlRef.y, 0x3ddbb2, 14);
-      uiKit.showToast(this, '✨ Bumbu Ajaib aktif! Poin 2x & Perisai Streak!', 0x6ec6ff);
+      const boostMsg = toElim.length > 0
+        ? '✨ Bumbu Ajaib aktif! Pilihan salah disingkirkan & Poin 2x!'
+        : '✨ Bumbu Ajaib aktif! Poin 2x & Perisai Streak!';
+      uiKit.showToast(this, boostMsg, 0x6ec6ff);
       this.layoutAndDraw();
     }
 
@@ -516,6 +519,10 @@
 
           const rightAns = step.item.choices[res.correctIndex] || '';
           const correctDisplayIdx = step.choiceMap.indexOf(res.correctIndex);
+          if (!Array.isArray(sess.missedItems)) sess.missedItems = [];
+          if (!sess.missedItems.some((m) => m.id === step.item.id)) {
+            sess.missedItems.push(step.item);
+          }
           this.feedbackInfo = {
             isCorrect: false,
             title: `Hampir tepat! Jawaban benar: "${rightAns}"`,

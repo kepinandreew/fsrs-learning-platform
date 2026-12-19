@@ -52,6 +52,7 @@
       settings: {
         musicVol: savedSettings.musicVol !== undefined ? Number(savedSettings.musicVol) : 0.65,
         sfxVol: savedSettings.sfxVol !== undefined ? Number(savedSettings.sfxVol) : 0.9,
+        voiceVol: savedSettings.voiceVol !== undefined ? Number(savedSettings.voiceVol) : 0.95,
         voiceEnabled: savedSettings.voiceEnabled !== undefined ? Boolean(savedSettings.voiceEnabled) : true,
         autoRead: savedSettings.autoRead !== undefined ? Boolean(savedSettings.autoRead) : false,
         reduceMotion: savedSettings.reduceMotion !== undefined ? Boolean(savedSettings.reduceMotion) : false,

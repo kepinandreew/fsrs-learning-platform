@@ -378,3 +378,18 @@ test('Live backend MC items without correctIndex/explanation/createdAt are accep
   assert.equal(res.quizzes.length, 1);
   assert.ok(res.orders.length >= 2);
 });
+
+test('Kitchen session initializes missedItems for retry-missed flow', () => {
+  const order = {
+    orderKey: 'ord_retry',
+    title: 'Uji Ulang',
+    cakeId: 'cupcake',
+    customerId: 'bear',
+    baseCoinReward: 25,
+    isSpecial: false,
+    items: [makeQuiz(1), makeQuiz(2)],
+  };
+  const sess = recipeSession.createSession(order, [], {}, orderBuilder);
+  assert.ok(Array.isArray(sess.missedItems));
+  assert.equal(sess.missedItems.length, 0);
+});

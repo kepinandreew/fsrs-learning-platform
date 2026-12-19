@@ -162,19 +162,42 @@
         }).setOrigin(0.5));
       }
 
-      // Action Buttons (1 row in landscape; wide primary CTA + 2 secondary buttons below in portrait)
+      // Action Buttons (adds optional "Ulangi Salah (N)" when there are missed items)
+      const missed = Array.isArray(sess.missedItems) ? sess.missedItems : [];
+      const hasMissed = missed.length > 0;
+      const startRetryMissed = () => {
+        audio.playVoice('voice_start_cook');
+        const retryOrder = {
+          ...sess.order,
+          orderKey: `${sess.order.orderKey}_retry`,
+          title: `Latihan Ulang (${missed.length} Soal)`,
+          items: missed,
+          allPool: missed,
+          stepCount: missed.length,
+          isSpecial: true,
+          isRetry: true,
+        };
+        sceneFlow.transitionTo(this, 'KitchenScene', { retryOrder });
+      };
+
       const botY = h / 2 + boxH / 2 - 42;
       if (isLandscape) {
+        if (hasMissed) {
+          const retryBtn = uiKit.makeCandyButton(this, w / 2, botY - 54, Math.min(280, boxW - 64), 42, `🔁 Ulangi Soal Salah (${missed.length})`, {
+            variant: 'cream', fontSize: '15px', onClick: startRetryMissed,
+          });
+          this.layer.add(retryBtn);
+        }
         const btnW = Math.min(174, Math.floor((boxW - 64) / 3));
-        const bAgain = uiKit.makeCandyButton(this, w / 2 - btnW - 12, botY, btnW, 50, '🍰 Masak Lagi', {
+        const bAgain = uiKit.makeCandyButton(this, w / 2 - btnW - 12, botY, btnW, 48, '🍰 Masak Lagi', {
           variant: 'raspberry', breathe: true, fontSize: '16px',
           onClick: () => { audio.playVoice('voice_start_cook'); sceneFlow.transitionTo(this, 'KitchenScene'); },
         });
-        const bShop = uiKit.makeCandyButton(this, w / 2, botY, btnW, 50, '🛍 Toko', {
+        const bShop = uiKit.makeCandyButton(this, w / 2, botY, btnW, 48, '🛍 Toko', {
           variant: 'butter', fontSize: '16px',
           onClick: () => sceneFlow.transitionTo(this, 'ShopScene'),
         });
-        const bHub = uiKit.makeCandyButton(this, w / 2 + btnW + 12, botY, btnW, 50, '🏠 Ke Hub', {
+        const bHub = uiKit.makeCandyButton(this, w / 2 + btnW + 12, botY, btnW, 48, '🏠 Ke Hub', {
           variant: 'sky', fontSize: '16px',
           onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
         });
@@ -182,15 +205,21 @@
       } else {
         const fullW = Math.min(280, boxW - 44);
         const halfW = Math.floor((fullW - 12) / 2);
-        const bAgain = uiKit.makeCandyButton(this, w / 2, botY - 54, fullW, 50, '🍰 Masak Lagi', {
-          variant: 'raspberry', breathe: true, fontSize: '18px',
+        if (hasMissed) {
+          const retryBtn = uiKit.makeCandyButton(this, w / 2, botY - 104, fullW, 42, `🔁 Ulangi Soal Salah (${missed.length})`, {
+            variant: 'cream', fontSize: '14px', onClick: startRetryMissed,
+          });
+          this.layer.add(retryBtn);
+        }
+        const bAgain = uiKit.makeCandyButton(this, w / 2, botY - 54, fullW, 48, '🍰 Masak Lagi', {
+          variant: 'raspberry', breathe: true, fontSize: '17px',
           onClick: () => { audio.playVoice('voice_start_cook'); sceneFlow.transitionTo(this, 'KitchenScene'); },
         });
-        const bShop = uiKit.makeCandyButton(this, w / 2 - halfW / 2 - 6, botY, halfW, 46, '🛍 Toko', {
+        const bShop = uiKit.makeCandyButton(this, w / 2 - halfW / 2 - 6, botY, halfW, 44, '🛍 Toko', {
           variant: 'butter', fontSize: '15px',
           onClick: () => sceneFlow.transitionTo(this, 'ShopScene'),
         });
-        const bHub = uiKit.makeCandyButton(this, w / 2 + halfW / 2 + 6, botY, halfW, 46, '🏠 Ke Hub', {
+        const bHub = uiKit.makeCandyButton(this, w / 2 + halfW / 2 + 6, botY, halfW, 44, '🏠 Ke Hub', {
           variant: 'sky', fontSize: '15px',
           onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
         });

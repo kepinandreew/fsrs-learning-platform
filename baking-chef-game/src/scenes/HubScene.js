@@ -88,6 +88,9 @@
     async syncFromServer(forceFull) {
       if (this.isSyncing) return;
       this.isSyncing = true;
+      if (this.scene && this.scene.isActive() && (!root.ChefBC.appStore.state.adaptedDeck || !root.ChefBC.appStore.state.adaptedDeck.orders.length)) {
+        this.layoutAndDraw();
+      }
       const { api, appStore, deckSync, deckAdapter, progress, missions, uiKit, i18n } = root.ChefBC;
       const st = appStore.state;
       const S = i18n.STRINGS;
@@ -205,45 +208,68 @@
       const hudTop = canopyH + (compactLand ? 10 : 22);
 
       let hudBottomY = hudTop + 56;
+      const streakDays = (st.accountState.streak && Number(st.accountState.streak.count)) || 0;
       if (isLandscape) {
-        const hudH = compactLand ? 40 : 54;
-        const leftW = Math.min(compactLand ? 250 : 310, w * 0.30);
+        const hudH = compactLand ? 44 : 58;
+        const leftW = Math.min(compactLand ? 268 : 340, w * 0.32);
         const rankPill = uiKit.makePanel(this, padX + leftW / 2, hudTop + hudH / 2, leftW, hudH, { radius: compactLand ? 16 : 22, pad: 4 });
+        const expText = rank.nextExp > rank.currentExp ? `${rank.currentExp}/${rank.nextExp} EXP` : 'MAX';
+        const titleStr = compactLand
+          ? `${st.user.displayName || 'Chef'} • Lv.${rank.level}`
+          : `${st.user.displayName || 'Chef'} • Lv.${rank.level} ${rank.title}`;
         rankPill.add([
-          this.add.text(-leftW / 2 + 14, compactLand ? -7 : -11, `${st.user.displayName || 'Chef'} • Lv.${rank.level}`, {
-            fontFamily: 'Fredoka, sans-serif', fontSize: compactLand ? '13px' : '16px', fontStyle: 'bold', color: '#3B1F14',
+          this.add.text(-leftW / 2 + 14, compactLand ? -9 : -13, titleStr, {
+            fontFamily: 'Fredoka, sans-serif', fontSize: compactLand ? '12px' : '15px', fontStyle: 'bold', color: '#3B1F14',
           }).setOrigin(0, 0.5),
-          uiKit.makeProgressBar(this, -leftW / 2 + 14, compactLand ? 3 : 4, leftW - 28, compactLand ? 10 : 13, rank.pct / 100, 0x3ddbb2),
+          uiKit.makeProgressBar(this, -leftW / 2 + 14, compactLand ? 3 : 5, leftW - (compactLand ? 28 : 96), compactLand ? 10 : 12, rank.pct / 100, 0x3ddbb2),
         ]);
+        if (!compactLand) {
+          rankPill.add(this.add.text(leftW / 2 - 14, 11, expText, {
+            fontFamily: 'Nunito, sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#7A4A35',
+          }).setOrigin(1, 0.5));
+        }
 
         const rEdge = w - padX;
-        const iconSz = compactLand ? 36 : 48;
+        const iconSz = compactLand ? 38 : 48;
         const btnSound = uiKit.makeIconButton(this, rEdge - iconSz / 2, hudTop + hudH / 2, iconSz, st.settings.muted ? '🔇' : '🔊', {
           iconFrame: 'ico_speaker',
           iconMuted: Boolean(st.settings.muted),
           onClick: () => { appStore.updateSettings({ muted: !st.settings.muted }); this.layoutAndDraw(); },
         });
-        const decksW = compactLand ? 112 : 140;
-        const btnDecks = uiKit.makeCandyButton(this, rEdge - iconSz - 10 - decksW / 2, hudTop + hudH / 2, decksW, compactLand ? 36 : 46, S.hubDecksBtn, {
-          variant: 'sky', fontSize: compactLand ? '13px' : '16px', iconFrame: 'ico_scroll', iconSize: compactLand ? 18 : 22,
+        const decksW = compactLand ? 116 : 146;
+        const btnDecks = uiKit.makeCandyButton(this, rEdge - iconSz - 10 - decksW / 2, hudTop + hudH / 2, decksW, compactLand ? 38 : 46, S.hubDecksBtn, {
+          variant: 'sky', fontSize: compactLand ? '13px' : '16px', iconFrame: 'ico_scroll', iconSize: compactLand ? 21 : 25,
           onClick: () => this.openDeckModal(),
         });
-        const coinW = compactLand ? 82 : 98;
+        const coinW = compactLand ? 86 : 104;
         const coinX = rEdge - iconSz - 10 - decksW - 10 - coinW / 2;
-        const coinChip = props.makeIconValueChip(this, coinX, hudTop + hudH / 2, coinW, compactLand ? 36 : 44, 'ico_coin', st.accountState.coins, {
-          fontSize: compactLand ? '14px' : '16px', iconSize: compactLand ? 18 : 22,
+        const coinChip = props.makeIconValueChip(this, coinX, hudTop + hudH / 2, coinW, compactLand ? 38 : 44, 'ico_coin', st.accountState.coins, {
+          fontSize: compactLand ? '14px' : '16px', iconSize: compactLand ? 21 : 25,
         });
         const boostPct = st.accountState.flavorBoost || 0;
-        const boostW = compactLand ? 76 : 92;
+        const boostW = compactLand ? 80 : 96;
         const boostX = coinX - coinW / 2 - 8 - boostW / 2;
-        const boostChip = props.makeIconValueChip(this, boostX, hudTop + hudH / 2, boostW, compactLand ? 36 : 44, 'ico_boost', `${boostPct}%`, {
-          fontSize: compactLand ? '13px' : '15px', iconSize: compactLand ? 18 : 22,
+        const boostChip = props.makeIconValueChip(this, boostX, hudTop + hudH / 2, boostW, compactLand ? 38 : 44, 'ico_boost', `${boostPct}%`, {
+          fontSize: compactLand ? '13px' : '15px', iconSize: compactLand ? 21 : 25,
           fill: boostPct >= 50 ? 0xd1fae5 : 0xfff4e0, rim: boostPct >= 50 ? 0x1fa583 : 0xe8c59e,
         });
 
         this.hudLayer.add([rankPill, btnSound, btnDecks, coinChip, boostChip]);
+        let leftFreeEdge = boostX - boostW / 2 - 8;
+        if (streakDays > 0) {
+          const stW = compactLand ? 62 : 76;
+          const stChip = props.makeIconValueChip(this, leftFreeEdge - stW / 2, hudTop + hudH / 2, stW, compactLand ? 38 : 44, 'ico_flame', `${streakDays}h`, {
+            fontSize: compactLand ? '13px' : '15px', iconSize: compactLand ? 20 : 24,
+            fill: 0xfffbeb, rim: 0xff8a5b,
+          });
+          stChip.setSize(stW, 44).setInteractive({ useHandCursor: true }).on('pointerdown', () => {
+            root.ChefBC.sceneFlow.transitionTo(this, 'AlbumScene', { tab: 'missions' });
+          });
+          this.hudLayer.add(stChip);
+          leftFreeEdge -= stW + 8;
+        }
         if (st.syncPending) {
-          const syncBtn = uiKit.makeCandyButton(this, boostX - boostW / 2 - 50, hudTop + hudH / 2, 86, compactLand ? 32 : 38, '🔄 Sync', {
+          const syncBtn = uiKit.makeCandyButton(this, leftFreeEdge - 43, hudTop + hudH / 2, 86, compactLand ? 32 : 38, '🔄 Sync', {
             variant: 'butter', fontSize: '12px', radius: 14,
             onClick: () => this.onOnline && this.onOnline(),
           });
@@ -273,7 +299,7 @@
         const rankPill = uiKit.makePanel(this, padX + leftW / 2, hudTop + row1H / 2, leftW, row1H, { radius: 18, pad: 4 });
         rankPill.add([
           this.add.text(-leftW / 2 + 12, -9, `${st.user.displayName || 'Chef'} • Lv.${rank.level}`, {
-            fontFamily: 'Fredoka, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#3B1F14',
+            fontFamily: 'Fredoka, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#3B1F14',
           }).setOrigin(0, 0.5),
           uiKit.makeProgressBar(this, -leftW / 2 + 12, 5, leftW - 24, 11, rank.pct / 100, 0x3ddbb2),
         ]);
@@ -284,26 +310,35 @@
           onClick: () => { appStore.updateSettings({ muted: !st.settings.muted }); this.layoutAndDraw(); },
         });
         const coinChip = props.makeIconValueChip(this, rEdge - iconSz - 8 - coinW / 2, hudTop + row1H / 2, coinW, 42, 'ico_coin', st.accountState.coins, {
-          fontSize: '15px', iconSize: 20,
+          fontSize: '15px', iconSize: 22,
         });
 
         const row2Y = hudTop + row1H + 26;
-        const decksW = 114;
+        const decksW = 116;
         const boostPct = st.accountState.flavorBoost || 0;
-        const boostW = 76;
-        const topicMaxW = Math.max(96, w - padX * 2 - decksW - boostW - 16);
+        const boostW = 78;
+        const streakW = streakDays > 0 ? 56 : 0;
+        const topicMaxW = Math.max(82, w - padX * 2 - decksW - boostW - streakW - (streakW ? 22 : 16));
         const topicPill = uiKit.makePanel(this, padX + topicMaxW / 2, row2Y, topicMaxW, 38, { radius: 16, pad: 4 });
         topicPill.add(this.add.text(0, 0, st.syncPending ? `${deckTitle} • 🔄` : deckTitle, {
           fontFamily: 'Nunito, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#7A4A35',
-          wordWrap: { width: topicMaxW - 16 }, align: 'center',
+          wordWrap: { width: topicMaxW - 14 }, align: 'center',
         }).setOrigin(0.5));
-        const boostChip = props.makeIconValueChip(this, rEdge - decksW - 8 - boostW / 2, row2Y, boostW, 38, 'ico_boost', `${boostPct}%`, {
-          radius: 16, fontSize: '13px', iconSize: 18,
+        let rx2 = rEdge - decksW - 8;
+        const boostChip = props.makeIconValueChip(this, rx2 - boostW / 2, row2Y, boostW, 38, 'ico_boost', `${boostPct}%`, {
+          radius: 16, fontSize: '13px', iconSize: 20,
           fill: boostPct >= 50 ? 0xd1fae5 : 0xfff4e0, rim: boostPct >= 50 ? 0x1fa583 : 0xe8c59e,
         });
+        rx2 -= boostW + 6;
+        if (streakDays > 0) {
+          const stChip = props.makeIconValueChip(this, rx2 - streakW / 2, row2Y, streakW, 38, 'ico_flame', `${streakDays}h`, {
+            radius: 16, fontSize: '12px', iconSize: 18, fill: 0xfffbeb, rim: 0xff8a5b,
+          });
+          this.hudLayer.add(stChip);
+        }
 
         const btnDecks = uiKit.makeCandyButton(this, rEdge - decksW / 2, row2Y, decksW, 40, S.hubDecksBtn, {
-          variant: 'sky', fontSize: '14px', radius: 16, iconFrame: 'ico_scroll', iconSize: 18, onClick: () => this.openDeckModal(),
+          variant: 'sky', fontSize: '14px', radius: 16, iconFrame: 'ico_scroll', iconSize: 21, onClick: () => this.openDeckModal(),
         });
 
         this.hudLayer.add([rankPill, coinChip, btnSound, topicPill, boostChip, btnDecks]);
@@ -330,6 +365,9 @@
         fx.floatText(this, chef.x, chef.y - 75, tips[Math.floor(Math.random() * tips.length)], '#C72E5E');
       });
       this.stageLayer.add(chef);
+      if (!st.settings.reduceMotion) {
+        this.tweens.add({ targets: chef, y: chefY - 4, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
 
       if (activeOrder) {
         const custX = isLandscape ? (compactLand ? w * 0.86 : w * 0.80) : w * 0.74;
@@ -348,6 +386,9 @@
           fx.squashStretch(this, custSprite, 1.15, 0.88);
         });
         this.stageLayer.add(custSprite);
+        if (!st.settings.reduceMotion) {
+          this.tweens.add({ targets: custSprite, y: custY - 4, duration: 1650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        }
 
         const bubbleW = compactLand ? Math.min(340, w * 0.48) : (isLandscape ? Math.min(350, w * 0.34) : Math.min(w - padX * 2, 340));
         const cNameTxt = this.add.text(0, 0, activeOrder.customer.name, {
@@ -378,12 +419,15 @@
       const botY = h - (compactLand ? 28 : Math.max(22, lay.safe.bottom * 0.04) + 46);
       const carY = compactLand ? (botY - 30 - 52) : (isLandscape ? h * 0.72 : h * 0.625);
       if (orders.length === 0) {
-        const hasFcOnly = Boolean(st.adaptedDeck && st.adaptedDeck.hasFlashcards && !st.adaptedDeck.hasQuizzes);
-        const emptyMsg = st.adaptedDeck && st.adaptedDeck.isEmpty
-          ? S.deckEmptyMsg
-          : (hasFcOnly ? 'Topik ini hanya punya kartu belajar (Pantry).\nBelum ada soal pilihan ganda untuk dimasak.' : S.hubSyncing);
+        const hasFcOnly = Boolean(!this.isSyncing && st.adaptedDeck && st.adaptedDeck.hasFlashcards && !st.adaptedDeck.hasQuizzes);
+        const isEmptyReal = Boolean(!this.isSyncing && st.adaptedDeck && st.adaptedDeck.isEmpty);
+        const emptyMsg = this.isSyncing
+          ? '⏳ Memuat soal & kartu dari dapur...'
+          : (isEmptyReal
+            ? S.deckEmptyMsg
+            : (hasFcOnly ? 'Topik ini hanya punya kartu belajar (Pantry).\nBelum ada soal pilihan ganda untuk dimasak.' : S.hubSyncing));
         const eW = Math.min(w * 0.88, 500);
-        const eH = hasFcOnly || (st.adaptedDeck && st.adaptedDeck.isEmpty) ? 148 : 96;
+        const eH = hasFcOnly || isEmptyReal ? 148 : 96;
         const emptyPanel = uiKit.makePanel(this, w / 2, carY - (eH > 100 ? 12 : 0), eW, eH, { radius: 22 });
         emptyPanel.add(this.add.text(0, eH > 100 ? -24 : 0, emptyMsg, {
           fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '17px' : '15px', color: '#7A4A35', align: 'center', wordWrap: { width: eW - 44 },
@@ -430,7 +474,9 @@
           if (isSel) card.setScale(1.03);
 
           const stars = (st.deckState.recipeStars && st.deckState.recipeStars[ord.orderKey]) || 0;
+          const bakedCnt = (st.deckState.bakedCounts && st.deckState.bakedCounts[ord.orderKey]) || 0;
           const starStr = ord.isSpecial ? '✨ Spesial' : [1, 2, 3].map((n) => (n <= stars ? '⭐' : '☆')).join('');
+          const masteryTag = !ord.isSpecial && bakedCnt > 0 ? ` • ${bakedCnt}×` : '';
 
           if (isLandscape) {
             const cakeImg = root.ChefBC.sprites.makeCake(this, -cardW * 0.29, 0, ord.cakeId, {
@@ -443,7 +489,7 @@
               align: 'center', wordWrap: { width: cardW * 0.52 },
             }).setOrigin(0.5, 0);
             const metaY = Math.min(cardH * 0.22, titleTop + titleTxt.height + (compactLand ? 3 : 6));
-            const sub = this.add.text(cardW * 0.14, metaY, compactLand ? `${ord.stepCount} soal • ${starStr}` : `${ord.stepCount} langkah\n${starStr}`, {
+            const sub = this.add.text(cardW * 0.14, metaY, compactLand ? `${ord.stepCount} soal • ${starStr}${masteryTag}` : `${ord.stepCount} langkah${masteryTag}\n${starStr}`, {
               fontFamily: 'Nunito, sans-serif', fontSize: compactLand ? '11px' : '13px', fontStyle: 'bold', color: '#7A4A35', align: 'center',
             }).setOrigin(0.5, 0);
             card.add([cakeImg, titleTxt, sub]);
@@ -457,10 +503,17 @@
               fontFamily: 'Fredoka, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#3B1F14',
               align: 'center', wordWrap: { width: cardW - 24 },
             }).setOrigin(0.5, 0);
-            const sub = this.add.text(0, cardH * 0.25, `${ord.stepCount} soal • ${starStr}`, {
+            const sub = this.add.text(0, cardH * 0.25, `${ord.stepCount} soal • ${starStr}${masteryTag}`, {
               fontFamily: 'Nunito, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#7A4A35', align: 'center',
             }).setOrigin(0.5, 0);
             card.add([cakeImg, titleTxt, sub]);
+          }
+          if (!ord.isSpecial && stars >= 3) {
+            const doneMark = this.add.circle(-cardW / 2 + 18, -cardH / 2 + 18, 11, 0x3ddbb2).setStrokeStyle(2, 0x3b1f14, 1);
+            const chk = this.add.text(-cardW / 2 + 18, -cardH / 2 + 18, '✓', {
+              fontFamily: 'Fredoka, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#3B1F14',
+            }).setOrigin(0.5);
+            card.add([doneMark, chk]);
           }
 
           if (ord.isNew) {
@@ -701,6 +754,7 @@
             audio.playSfx('sfx_click');
             appStore.state.selectedDeckId = d.id;
             appStore.state.selectedOrderKey = '';
+            appStore.state.adaptedDeck = null;
             this.closeDeckModal();
             this.syncFromServer(false);
           });
