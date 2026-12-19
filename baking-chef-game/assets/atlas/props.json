@@ -1,0 +1,555 @@
+{
+  "frames": {
+    "oven_closed": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 130,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 130,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 130,
+        "h": 120
+      }
+    },
+    "oven_baking": {
+      "frame": {
+        "x": 138,
+        "y": 4,
+        "w": 130,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 130,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 130,
+        "h": 120
+      }
+    },
+    "oven_open": {
+      "frame": {
+        "x": 272,
+        "y": 4,
+        "w": 138,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 138,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 138,
+        "h": 120
+      }
+    },
+    "prop_plate": {
+      "frame": {
+        "x": 414,
+        "y": 4,
+        "w": 202,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 120
+      }
+    },
+    "prop_dome": {
+      "frame": {
+        "x": 620,
+        "y": 4,
+        "w": 144,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 120
+      }
+    },
+    "prop_hourglass": {
+      "frame": {
+        "x": 768,
+        "y": 4,
+        "w": 72,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 72,
+        "h": 120
+      }
+    },
+    "jar_body": {
+      "frame": {
+        "x": 844,
+        "y": 4,
+        "w": 70,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 70,
+        "h": 90
+      }
+    },
+    "lid_star": {
+      "frame": {
+        "x": 4,
+        "y": 128,
+        "w": 108,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 90
+      }
+    },
+    "lid_circle": {
+      "frame": {
+        "x": 116,
+        "y": 128,
+        "w": 126,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 126,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 126,
+        "h": 90
+      }
+    },
+    "lid_triangle": {
+      "frame": {
+        "x": 246,
+        "y": 128,
+        "w": 113,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 113,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 90
+      }
+    },
+    "lid_diamond": {
+      "frame": {
+        "x": 363,
+        "y": 128,
+        "w": 108,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 90
+      }
+    },
+    "lid_heart": {
+      "frame": {
+        "x": 475,
+        "y": 128,
+        "w": 110,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 110,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 110,
+        "h": 90
+      }
+    },
+    "lid_square": {
+      "frame": {
+        "x": 589,
+        "y": 128,
+        "w": 110,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 110,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 110,
+        "h": 90
+      }
+    },
+    "prop_bowl": {
+      "frame": {
+        "x": 703,
+        "y": 128,
+        "w": 115,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 115,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 115,
+        "h": 90
+      }
+    },
+    "prop_whisk": {
+      "frame": {
+        "x": 822,
+        "y": 128,
+        "w": 88,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 90
+      }
+    },
+    "ico_coin": {
+      "frame": {
+        "x": 914,
+        "y": 128,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "ico_boost": {
+      "frame": {
+        "x": 4,
+        "y": 222,
+        "w": 44,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 64
+      }
+    },
+    "ico_gear": {
+      "frame": {
+        "x": 52,
+        "y": 222,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "ico_speaker": {
+      "frame": {
+        "x": 120,
+        "y": 222,
+        "w": 84,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 64
+      }
+    },
+    "ico_flame": {
+      "frame": {
+        "x": 208,
+        "y": 222,
+        "w": 52,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 64
+      }
+    },
+    "ico_lock": {
+      "frame": {
+        "x": 264,
+        "y": 222,
+        "w": 48,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 64
+      }
+    },
+    "ico_scroll": {
+      "frame": {
+        "x": 316,
+        "y": 222,
+        "w": 65,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 65,
+        "h": 64
+      }
+    },
+    "ico_album": {
+      "frame": {
+        "x": 385,
+        "y": 222,
+        "w": 60,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 64
+      }
+    },
+    "fx_flour": {
+      "frame": {
+        "x": 449,
+        "y": 222,
+        "w": 74,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 74,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 74,
+        "h": 64
+      }
+    },
+    "fx_sparkle": {
+      "frame": {
+        "x": 527,
+        "y": 222,
+        "w": 69,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 69,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 69,
+        "h": 64
+      }
+    },
+    "fx_confetti": {
+      "frame": {
+        "x": 600,
+        "y": 222,
+        "w": 68,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 68,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 64
+      }
+    },
+    "fx_steam": {
+      "frame": {
+        "x": 672,
+        "y": 222,
+        "w": 51,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 51,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 64
+      }
+    }
+  },
+  "meta": {
+    "app": "BakingChefPacker",
+    "version": "1.0",
+    "image": "props.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 982,
+      "h": 290
+    },
+    "scale": "1"
+  }
+}

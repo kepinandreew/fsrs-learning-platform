@@ -1,0 +1,255 @@
+{
+  "frames": {
+    "ing_flour": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 144,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 160
+      }
+    },
+    "ing_sugar": {
+      "frame": {
+        "x": 152,
+        "y": 4,
+        "w": 172,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 172,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 160
+      }
+    },
+    "ing_butter": {
+      "frame": {
+        "x": 328,
+        "y": 4,
+        "w": 250,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 250,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 250,
+        "h": 160
+      }
+    },
+    "ing_eggs": {
+      "frame": {
+        "x": 582,
+        "y": 4,
+        "w": 182,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 182,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 182,
+        "h": 160
+      }
+    },
+    "ing_vanilla": {
+      "frame": {
+        "x": 768,
+        "y": 4,
+        "w": 131,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 131,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 131,
+        "h": 160
+      }
+    },
+    "ing_milk": {
+      "frame": {
+        "x": 903,
+        "y": 4,
+        "w": 83,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 160
+      }
+    },
+    "ing_chocolate": {
+      "frame": {
+        "x": 990,
+        "y": 4,
+        "w": 156,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 156,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 156,
+        "h": 160
+      }
+    },
+    "ing_strawberry": {
+      "frame": {
+        "x": 1150,
+        "y": 4,
+        "w": 139,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 139,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 139,
+        "h": 160
+      }
+    },
+    "ing_honey": {
+      "frame": {
+        "x": 1293,
+        "y": 4,
+        "w": 163,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 163,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 163,
+        "h": 160
+      }
+    },
+    "ing_cinnamon": {
+      "frame": {
+        "x": 1460,
+        "y": 4,
+        "w": 192,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 160
+      }
+    },
+    "ing_cheese": {
+      "frame": {
+        "x": 1656,
+        "y": 4,
+        "w": 169,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 169,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 169,
+        "h": 160
+      }
+    },
+    "ing_salt": {
+      "frame": {
+        "x": 1829,
+        "y": 4,
+        "w": 98,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 160
+      }
+    }
+  },
+  "meta": {
+    "app": "BakingChefPacker",
+    "version": "1.0",
+    "image": "items@2x.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1931,
+      "h": 168
+    },
+    "scale": "1"
+  }
+}

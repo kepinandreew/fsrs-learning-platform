@@ -1,0 +1,155 @@
+{
+  "frames": {
+    "game_logo": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 320,
+        "h": 228
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 228
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 228
+      }
+    },
+    "cake_cupcake": {
+      "frame": {
+        "x": 328,
+        "y": 4,
+        "w": 96,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 120
+      }
+    },
+    "cake_choco": {
+      "frame": {
+        "x": 428,
+        "y": 4,
+        "w": 126,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 126,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 126,
+        "h": 120
+      }
+    },
+    "cake_shortcake": {
+      "frame": {
+        "x": 558,
+        "y": 4,
+        "w": 108,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 108,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 108,
+        "h": 120
+      }
+    },
+    "cake_pancake": {
+      "frame": {
+        "x": 670,
+        "y": 4,
+        "w": 142,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 120
+      }
+    },
+    "cake_cinnamon": {
+      "frame": {
+        "x": 816,
+        "y": 4,
+        "w": 148,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 148,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 120
+      }
+    },
+    "cake_cheesetart": {
+      "frame": {
+        "x": 4,
+        "y": 236,
+        "w": 169,
+        "h": 120
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 169,
+        "h": 120
+      },
+      "sourceSize": {
+        "w": 169,
+        "h": 120
+      }
+    }
+  },
+  "meta": {
+    "app": "BakingChefPacker",
+    "version": "1.0",
+    "image": "cakes.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 968,
+      "h": 360
+    },
+    "scale": "1"
+  }
+}
