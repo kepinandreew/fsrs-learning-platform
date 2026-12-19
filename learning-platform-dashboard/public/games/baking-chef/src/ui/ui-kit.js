@@ -164,11 +164,16 @@
     let muteSlash = null;
     if (o.iconFrame && root.ChefBC.props && root.ChefBC.props.hasProp(scene, o.iconFrame)) {
       lbl = root.ChefBC.props.makeIcon(scene, 0, 0, o.iconFrame, Math.round(size * 0.56));
+      if (o.iconMuted) lbl.setAlpha(0.42);
       c.add(lbl);
       if (o.iconMuted) {
         muteSlash = scene.add.graphics();
-        muteSlash.lineStyle(3.5, 0xc72e5e, 1);
-        muteSlash.lineBetween(-r * 0.42, -r * 0.42, r * 0.42, r * 0.42);
+        muteSlash.lineStyle(3.5, 0xffffff, 0.95);
+        muteSlash.strokeCircle(0, 0, r * 0.52);
+        muteSlash.lineBetween(-r * 0.36, -r * 0.36, r * 0.36, r * 0.36);
+        muteSlash.lineStyle(2.5, 0xc72e5e, 1);
+        muteSlash.strokeCircle(0, 0, r * 0.52);
+        muteSlash.lineBetween(-r * 0.36, -r * 0.36, r * 0.36, r * 0.36);
         c.add(muteSlash);
       }
     } else {

@@ -48,39 +48,140 @@
       this.layer.add(panel);
 
       const rows = [
-        { label: '🎵 Volume Musik', type: 'cycle', val: Math.round(s.musicVol * 100) + '%', next: () => {
-          const steps = [0, 0.35, 0.65, 1.0];
-          const cur = steps.findIndex((v) => Math.abs(v - s.musicVol) < 0.15);
-          appStore.updateSettings({ musicVol: steps[(cur + 1) % steps.length], muted: false });
-        }},
-        { label: '🔔 Efek Suara', type: 'cycle', val: Math.round(s.sfxVol * 100) + '%', next: () => {
-          const steps = [0, 0.5, 0.9, 1.0];
-          const cur = steps.findIndex((v) => Math.abs(v - s.sfxVol) < 0.15);
-          appStore.updateSettings({ sfxVol: steps[(cur + 1) % steps.length], muted: false });
-        }},
+        { label: '🎵 Volume Musik', type: 'slider', key: 'musicVol', value: s.musicVol, color: 0xff4f81 },
+        { label: '🔔 Efek Suara', type: 'slider', key: 'sfxVol', value: s.sfxVol, color: 0xffc83d },
         { label: '🗣️ Suara Chef Pip', type: 'toggle', on: s.voiceEnabled, next: () => appStore.updateSettings({ voiceEnabled: !s.voiceEnabled }) },
         { label: '🔊 Baca Soal Otomatis', type: 'toggle', on: s.autoRead, next: () => appStore.updateSettings({ autoRead: !s.autoRead }) },
         { label: '🐢 Kurangi Gerakan', type: 'toggle', on: s.reduceMotion, next: () => appStore.updateSettings({ reduceMotion: !s.reduceMotion }) },
       ];
 
-      const rowH = Math.min(58, Math.floor((boxH - 110) / rows.length) - 8);
-      const startY = boxY - boxH / 2 + 44;
+      const rowH = Math.min(62, Math.floor((boxH - 110) / rows.length) - 8);
+      const startY = boxY - boxH / 2 + 48;
+      this._sliderZones = [];
+      if (this._sliderCleanup) {
+        this._sliderCleanup.forEach((fn) => fn());
+      }
+      this._sliderCleanup = [];
 
       rows.forEach((r, i) => {
         const y = startY + i * (rowH + 10);
-        this.layer.add(this.add.text(w / 2 - boxW / 2 + 28, y, r.label, {
-          fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '18px' : '16px', color: '#3B1F14',
+        this.layer.add(this.add.text(w / 2 - boxW / 2 + 26, y, r.label, {
+          fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '18px' : '15px', color: '#3B1F14',
         }).setOrigin(0, 0.5));
 
-        const lbl = r.type === 'cycle' ? r.val : (r.on ? 'AKTIF' : 'MATI');
-        const variant = r.type === 'cycle' ? 'butter' : (r.on ? 'mint' : 'cream');
-        const btn = uiKit.makeCandyButton(this, w / 2 + boxW / 2 - 78, y, 108, 42, lbl, {
-          variant,
-          fontSize: '15px',
-          onClick: () => { r.next(); this.layoutAndDraw(); },
-        });
-        this.layer.add(btn);
+        if (r.type === 'slider') {
+          const trackW = isLandscape ? Math.min(200, boxW * 0.36) : Math.min(136, boxW * 0.34);
+          const pctW = 54;
+          const trackLeft = w / 2 + boxW / 2 - 24 - pctW - trackW;
+          const trackH = 16;
+
+          const trackGfx = this.add.graphics();
+          const knob = this.add.circle(0, y, 14, r.color).setStrokeStyle(3, 0x3b1f14, 1);
+          const pctTxt = this.add.text(w / 2 + boxW / 2 - 22, y, `${Math.round(r.value * 100)}%`, {
+            fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '16px' : '14px', fontStyle: 'bold', color: '#3B1F14',
+          }).setOrigin(1, 0.5);
+
+          const drawSlider = (val) => {
+            const v = Math.max(0, Math.min(1, Number(val) || 0));
+            const fillW = Math.max(0, Math.round(trackW * v));
+            trackGfx.clear();
+            trackGfx.fillStyle(0xf0e0cd, 1);
+            trackGfx.fillRoundedRect(trackLeft, y - trackH / 2, trackW, trackH, trackH / 2);
+            trackGfx.lineStyle(2.5, 0x3b1f14, 1);
+            trackGfx.strokeRoundedRect(trackLeft, y - trackH / 2, trackW, trackH, trackH / 2);
+            if (fillW > 2) {
+              trackGfx.fillStyle(r.color, 1);
+              trackGfx.fillRoundedRect(trackLeft + 2, y - trackH / 2 + 2, Math.max(trackH - 4, fillW - 4), trackH - 4, (trackH - 4) / 2);
+              trackGfx.fillStyle(0xffffff, 0.38);
+              trackGfx.fillRoundedRect(trackLeft + 6, y - trackH / 2 + 3, Math.max(4, fillW - 14), 4, 2);
+            }
+            knob.setPosition(trackLeft + fillW, y);
+            pctTxt.setText(`${Math.round(v * 100)}%`);
+          };
+          drawSlider(r.value);
+
+          const applyVal = (nextVal, playPreview) => {
+            const clamped = Math.max(0, Math.min(1, Math.round(nextVal * 100) / 100));
+            drawSlider(clamped);
+            const patch = { muted: false };
+            patch[r.key] = clamped;
+            appStore.updateSettings(patch);
+            if (playPreview && r.key === 'sfxVol' && root.ChefBC.audio) {
+              root.ChefBC.audio.playSfx('sfx_pop');
+            }
+          };
+
+          const hit = this.add.rectangle(trackLeft + trackW / 2, y, trackW + 28, 42, 0x000000, 0)
+            .setInteractive({ useHandCursor: true, draggable: false });
+          let dragging = false;
+          const setFromPointer = (ptr, isEnd) => {
+            const ratio = (ptr.x - trackLeft) / trackW;
+            applyVal(ratio, isEnd);
+          };
+          hit.on('pointerdown', (ptr) => {
+            dragging = true;
+            setFromPointer(ptr, false);
+          });
+          const onMove = (ptr) => {
+            if (!dragging) return;
+            setFromPointer(ptr, false);
+          };
+          const onUp = (ptr) => {
+            if (!dragging) return;
+            dragging = false;
+            setFromPointer(ptr, true);
+          };
+          this.input.on('pointermove', onMove);
+          this.input.on('pointerup', onUp);
+          this._sliderCleanup.push(() => {
+            this.input.off('pointermove', onMove);
+            this.input.off('pointerup', onUp);
+          });
+
+          // Mouse scroll wheel support anywhere on the slider row (±5% per notch)
+          this._sliderZones.push({
+            yMin: y - rowH / 2 - 4,
+            yMax: y + rowH / 2 + 4,
+            xMin: w / 2 - boxW / 2,
+            xMax: w / 2 + boxW / 2,
+            step: (deltaY) => {
+              const cur = Number(appStore.state.settings[r.key]) || 0;
+              applyVal(cur + (deltaY < 0 ? 0.05 : -0.05), r.key === 'sfxVol');
+            },
+          });
+
+          this.layer.add([trackGfx, knob, pctTxt, hit]);
+        } else {
+          const lbl = r.on ? 'AKTIF' : 'MATI';
+          const variant = r.on ? 'mint' : 'cream';
+          const btn = uiKit.makeCandyButton(this, w / 2 + boxW / 2 - 78, y, 108, 42, lbl, {
+            variant,
+            fontSize: '15px',
+            onClick: () => { r.next(); this.layoutAndDraw(); },
+          });
+          this.layer.add(btn);
+        }
       });
+
+      if (!this._wheelBound) {
+        this._wheelBound = true;
+        this._onWheel = (ptr, _objs, _dx, dy) => {
+          if (!this._sliderZones || !dy) return;
+          const zone = this._sliderZones.find((z) => ptr.x >= z.xMin && ptr.x <= z.xMax && ptr.y >= z.yMin && ptr.y <= z.yMax);
+          if (zone) zone.step(dy);
+        };
+        this.input.on('wheel', this._onWheel);
+        this.events.once('shutdown', () => {
+          if (this._sliderCleanup) this._sliderCleanup.forEach((fn) => fn());
+          this._sliderCleanup = [];
+          if (this._onWheel) this.input.off('wheel', this._onWheel);
+          this._wheelBound = false;
+        });
+      }
+
+      this.layer.add(this.add.text(w / 2, boxY + boxH / 2 - 80, 'Tip: geser atau scroll roda mouse pada slider volume', {
+        fontFamily: 'Nunito, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#8A6352',
+      }).setOrigin(0.5));
 
       const logoutBtn = uiKit.makeCandyButton(this, w / 2, boxY + boxH / 2 - 44, Math.min(220, boxW - 60), 48, '🚪 Keluar Akun', {
         variant: 'raspberry',

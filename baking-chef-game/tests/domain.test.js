@@ -346,3 +346,35 @@ test('TTS language detection separates English vocab from Indonesian prompts', (
   assert.equal(audio.detectSpeechLang('Pilih jawaban yang tepat untuk membuat kue!'), 'id-ID');
   assert.equal(audio.detectSpeechLang('Tepung terigu'), 'id-ID');
 });
+
+test('Live backend MC items without correctIndex/explanation/createdAt are accepted', () => {
+  const liveItems = [
+    {
+      id: 'live-fc-1',
+      deckId: '00000000-0000-4000-8000-000000000005',
+      type: 'FLASHCARD',
+      front: 'Flour',
+      back: 'Tepung',
+      updatedAt: '2026-12-18T00:00:00Z',
+      isActive: true,
+    },
+    {
+      id: 'live-mc-1',
+      deckId: '00000000-0000-4000-8000-000000000005',
+      type: 'MULTIPLE_CHOICE',
+      question: 'What does Flour mean?',
+      choices: ['Tepung', 'Gula', 'Garam', 'Susu'],
+      sourceFlashcardId: 'live-fc-1',
+      updatedAt: '2026-12-18T00:00:00Z',
+      isActive: true,
+    },
+  ];
+  const res = deckAdapter.adaptDeck({
+    deck: { id: '00000000-0000-4000-8000-000000000005', title: 'English Food & Baking Vocabulary' },
+    items: liveItems,
+  });
+  assert.equal(res.hasFlashcards, true);
+  assert.equal(res.hasQuizzes, true);
+  assert.equal(res.quizzes.length, 1);
+  assert.ok(res.orders.length >= 2);
+});

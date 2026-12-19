@@ -26,8 +26,12 @@
     if (!it || it.type !== 'MULTIPLE_CHOICE') return false;
     if (!it.question || !String(it.question).trim()) return false;
     if (!Array.isArray(it.choices) || it.choices.length < 2 || it.choices.length > 6) return false;
-    const idx = Number(it.correctIndex);
-    if (!Number.isInteger(idx) || idx < 0 || idx >= it.choices.length) return false;
+    // Backend client API (/api/items) sengaja menyembunyikan correctIndex agar kunci jawaban aman di server.
+    // Validasi rentang hanya bila correctIndex memang dikirim (mis. fixture tes / data lama).
+    if (it.correctIndex !== undefined && it.correctIndex !== null) {
+      const idx = Number(it.correctIndex);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= it.choices.length) return false;
+    }
     return true;
   }
 

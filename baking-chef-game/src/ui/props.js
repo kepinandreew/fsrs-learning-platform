@@ -5,7 +5,7 @@
     return Boolean(scene && scene.textures && scene.textures.exists('props') && scene.textures.get('props').has(frame));
   }
 
-  // Latar belakang WebP beresolusi penuh (Landscape + Portrait) + mood tint + kanopi tema + parallax ringan
+  // Latar belakang WebP beresolusi penuh (Landscape + Portrait) + mood tint + kanopi tema (tenang, tanpa goyang kursor)
   function mountSceneBackground(scene, container, bgKind, w, h, moodHex, theme) {
     container.removeAll(true);
     const isLandscape = w / h >= 1.2;
@@ -13,22 +13,10 @@
 
     if (scene.textures.exists(key)) {
       const bg = scene.add.image(w / 2, h / 2, key);
-      const scale = Math.max(w / bg.width, h / bg.height) * 1.03; // +3% ruang untuk parallax
+      const scale = Math.max(w / bg.width, h / bg.height);
       bg.setScale(scale);
       container.add(bg);
-
-      // Subtle pointer parallax (dimatikan jika Reduce Motion)
-      const reduce = Boolean(root.ChefBC.appStore && root.ChefBC.appStore.state.settings.reduceMotion);
-      if (!reduce && scene.input && !scene._parallaxBound) {
-        scene._parallaxBound = true;
-        scene.input.on('pointermove', (ptr) => {
-          if (!scene._activeParallaxBg || !scene._activeParallaxBg.scene) return;
-          const nx = (ptr.x / (scene.scale.width || 1) - 0.5) * 12;
-          const ny = (ptr.y / (scene.scale.height || 1) - 0.5) * 8;
-          scene._activeParallaxBg.setPosition(scene.scale.width / 2 - nx, scene.scale.height / 2 - ny);
-        });
-      }
-      scene._activeParallaxBg = bg;
+      scene._activeParallaxBg = null;
     } else {
       const g = scene.add.graphics();
       g.fillStyle(0xfff4e0, 1);

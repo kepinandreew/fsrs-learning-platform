@@ -250,12 +250,15 @@
           this.hudLayer.add(syncBtn);
         }
         if (!compactLand) {
-          const topicBanner = this.add.text(w / 2, hudTop + hudH + 18, st.offlineMode ? `${deckTitle} (${S.offlineBanner})` : `Topik: ${deckTitle}`, {
-            fontFamily: 'Nunito, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#7A4A35',
-            backgroundColor: '#FFF4E0', padding: { x: 12, y: 4 },
+          const bannerStr = st.offlineMode ? `${deckTitle} (${S.offlineBanner})` : `Topik: ${deckTitle}`;
+          const bannerTxt = this.add.text(0, 0, bannerStr, {
+            fontFamily: 'Nunito, sans-serif', fontSize: '14px', fontStyle: 'bold', color: '#7A4A35',
           }).setOrigin(0.5);
+          const bW = Math.min(w * 0.56, Math.max(200, bannerTxt.width + 32));
+          const topicBanner = uiKit.makePanel(this, w / 2, hudTop + hudH + 24, bW, 34, { radius: 17, fill: 0xfffdf9, rim: 0xe8c59e, pad: 3 });
+          topicBanner.add(bannerTxt);
           this.hudLayer.add(topicBanner);
-          hudBottomY = hudTop + hudH + 34;
+          hudBottomY = hudTop + hudH + 46;
         } else {
           hudBottomY = hudTop + hudH + 6;
         }
@@ -311,8 +314,8 @@
       this.stageLayer.removeAll(true);
 
       const aScale = root.ChefBC.atlasScale || 1;
-      const chefX = isLandscape ? (compactLand ? w * 0.14 : w * 0.19) : w * 0.25;
-      const chefY = counterY - (compactLand ? 24 : isLandscape ? 42 : 24);
+      const chefX = isLandscape ? (compactLand ? w * 0.14 : w * 0.28) : w * 0.25;
+      const chefY = counterY - (compactLand ? 24 : isLandscape ? 16 : 24);
       const chef = root.ChefBC.sprites.makeChef(this, chefX, chefY, {
         pose: 'idle',
         hatId: st.accountState.equippedHat,
@@ -372,16 +375,34 @@
 
       // Dynamic Order Carousel
       const orders = (st.adaptedDeck && st.adaptedDeck.orders) || [];
-      const botY = h - (compactLand ? 28 : Math.max(20, lay.safe.bottom * 0.04) + 34);
+      const botY = h - (compactLand ? 28 : Math.max(22, lay.safe.bottom * 0.04) + 46);
       const carY = compactLand ? (botY - 30 - 52) : (isLandscape ? h * 0.72 : h * 0.625);
       if (orders.length === 0) {
+        const hasFcOnly = Boolean(st.adaptedDeck && st.adaptedDeck.hasFlashcards && !st.adaptedDeck.hasQuizzes);
         const emptyMsg = st.adaptedDeck && st.adaptedDeck.isEmpty
           ? S.deckEmptyMsg
-          : (st.adaptedDeck && !st.adaptedDeck.hasQuizzes ? S.hubNoMcHint : S.hubSyncing);
-        const emptyPanel = uiKit.makePanel(this, w / 2, carY, Math.min(w * 0.86, 460), 96, { radius: 22 });
-        emptyPanel.add(this.add.text(0, 0, emptyMsg, {
-          fontFamily: 'Fredoka, sans-serif', fontSize: '18px', color: '#7A4A35', align: 'center', wordWrap: { width: 380 },
+          : (hasFcOnly ? 'Topik ini hanya punya kartu belajar (Pantry).\nBelum ada soal pilihan ganda untuk dimasak.' : S.hubSyncing);
+        const eW = Math.min(w * 0.88, 500);
+        const eH = hasFcOnly || (st.adaptedDeck && st.adaptedDeck.isEmpty) ? 148 : 96;
+        const emptyPanel = uiKit.makePanel(this, w / 2, carY - (eH > 100 ? 12 : 0), eW, eH, { radius: 22 });
+        emptyPanel.add(this.add.text(0, eH > 100 ? -24 : 0, emptyMsg, {
+          fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '17px' : '15px', color: '#7A4A35', align: 'center', wordWrap: { width: eW - 44 },
         }).setOrigin(0.5));
+        if (hasFcOnly) {
+          emptyPanel.add(uiKit.makeCandyButton(this, -86, 36, 152, 42, 'Buka Pantry', {
+            variant: 'sky', fontSize: '15px',
+            onClick: () => root.ChefBC.sceneFlow.transitionTo(this, 'PantryScene'),
+          }));
+          emptyPanel.add(uiKit.makeCandyButton(this, 86, 36, 152, 42, 'Pilih Topik', {
+            variant: 'butter', fontSize: '15px',
+            onClick: () => this.openDeckModal(),
+          }));
+        } else if (st.adaptedDeck && st.adaptedDeck.isEmpty) {
+          emptyPanel.add(uiKit.makeCandyButton(this, 0, 36, 176, 42, 'Pilih Topik Lain', {
+            variant: 'butter', fontSize: '15px',
+            onClick: () => this.openDeckModal(),
+          }));
+        }
         this.stageLayer.add(emptyPanel);
       } else {
         const visibleCount = isLandscape ? Math.min(compactLand ? 3 : 4, orders.length) : Math.min(2, orders.length);

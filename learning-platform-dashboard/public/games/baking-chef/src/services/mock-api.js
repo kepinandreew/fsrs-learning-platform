@@ -60,8 +60,11 @@
       ...orig,
       async fetchDecks() { return MOCK_DECKS; },
       async fetchItemsPage(deckId) {
+        const raw = MOCK_ITEMS[deckId] || MOCK_ITEMS[MOCK_DECKS[0].id];
+        // Mirror live backend toClientItem(): omit correctIndex & explanation
+        const items = raw.map(({ correctIndex: _c, explanation: _e, ...rest }) => rest);
         return {
-          items: MOCK_ITEMS[deckId] || MOCK_ITEMS[MOCK_DECKS[0].id],
+          items,
           nextCursor: null,
           serverTime: new Date().toISOString(),
         };
