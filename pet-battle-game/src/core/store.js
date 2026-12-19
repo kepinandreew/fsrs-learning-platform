@@ -2,6 +2,7 @@
 import { PetBattleAPI } from './api.js';
 import { createDefaultClientState, migrateClientState, serializeSafeClientState } from './save.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
+import { computeDeckProfile, resolveDeckLanguages } from '../logic/deckProfile.js';
 
 const SESSION_KEY = 'pb_player_session_v1';
 
@@ -28,6 +29,11 @@ class GameStore {
       items: [],
       dueData: null,
       dueCount: 0,
+      deckProfile: computeDeckProfile([]),
+      deckLangs: { front: 'id-ID', back: 'id-ID', question: 'id-ID', source: 'auto' },
+      itemsMeta: { truncated: false, totalFetched: 0, pages: 0 },
+      pendingDeckSetup: null,
+      lastItemsFetchAt: 0,
       leaderboard: [],
       points: 0,
       exp: 0,
@@ -75,7 +81,7 @@ class GameStore {
     if (typeof localStorage !== 'undefined') {
       try { localStorage.removeItem(SESSION_KEY); } catch {}
     }
-    this.patch({ userId: '', displayName: '', email: '', items: [], dueData: null });
+    this.patch({ userId: '', displayName: '', email: '', items: [], dueData: null, pendingDeckSetup: null });
   }
 
   async loadDecksAndProfile() {
@@ -94,12 +100,12 @@ class GameStore {
     return this.state;
   }
 
-  async refreshDeckData() {
-    const { selectedDeckId, userId } = this.state;
+  async refreshDeckData({ forceRefresh = false } = {}) {
+    const { selectedDeckId, userId, decks } = this.state;
     if (!selectedDeckId || !userId) return this.state;
 
     const [items, progData, dueData, leaderboard] = await Promise.all([
-      PetBattleAPI.fetchItems(selectedDeckId),
+      PetBattleAPI.fetchItems(selectedDeckId, { forceRefresh }),
       PetBattleAPI.fetchProgress(userId).catch(() => null),
       PetBattleAPI.fetchDueQueue(userId, selectedDeckId).catch(() => null),
       PetBattleAPI.fetchLeaderboard(selectedDeckId).catch(() => []),
@@ -108,23 +114,85 @@ class GameStore {
     PetBattleAPI.preloadDeckMedia(selectedDeckId);
 
     const rows = Array.isArray(progData?.progress) ? progData.progress : [];
-    const matched = rows.find((r) => (r.deck?.id || r.deckId) === selectedDeckId) || rows[0];
-    const points = matched ? Number(matched.points) || 0 : 0;
-    const exp = matched ? Number(matched.exp) || 0 : 0;
-    const migrated = migrateClientState(matched?.clientState, points);
+    const matched = rows.find((r) => (r.deck?.id || r.deckId) === selectedDeckId) || null;
+    const otherRow = !matched ? rows.find((r) => (r.deck?.id || r.deckId) !== selectedDeckId) || null : null;
+
+    let points = 0;
+    let exp = 0;
+    let migrated = createDefaultClientState(this.state.client.speciesId || 'fire');
+    let pendingDeckSetup = null;
+
+    if (matched) {
+      points = Number(matched.points) || 0;
+      exp = Number(matched.exp) || 0;
+      migrated = migrateClientState(matched.clientState, points);
+    } else if (otherRow) {
+      const otherClient = migrateClientState(otherRow.clientState, Number(otherRow.points) || 0);
+      pendingDeckSetup = {
+        deckId: selectedDeckId,
+        otherDeckId: otherRow.deck?.id || otherRow.deckId || '',
+        otherSpeciesId: otherClient.speciesId,
+        otherCoins: otherClient.coins,
+        otherOwnedItems: otherClient.ownedItems,
+        otherEquipped: otherClient.equipped,
+      };
+    }
+
+    const curDeck = decks.find((d) => d.id === selectedDeckId) || null;
+    const deckProfile = computeDeckProfile(items, curDeck);
+    const deckLangs = resolveDeckLanguages({
+      deckId: selectedDeckId,
+      items,
+      overrides: PetBattleAPI.getDeckLangOverrides(),
+    });
     const dueCount = Number(dueData?.counts?.totalDue) || 0;
 
     this.patch({
       items,
       dueData,
       dueCount,
+      deckProfile,
+      deckLangs,
+      itemsMeta: PetBattleAPI.getItemsMeta(selectedDeckId),
+      pendingDeckSetup,
+      lastItemsFetchAt: Date.now(),
       leaderboard,
       points,
       exp,
-      selectedBiomeIdx: Math.min(this.state.selectedBiomeIdx, migrated.unlockedStage),
+      selectedBiomeIdx: matched ? Math.min(this.state.selectedBiomeIdx, migrated.unlockedStage) : 0,
       client: migrated,
     });
     return this.state;
+  }
+
+  refreshDeckLanguages() {
+    const { selectedDeckId, items } = this.state;
+    const deckLangs = resolveDeckLanguages({
+      deckId: selectedDeckId,
+      items,
+      overrides: PetBattleAPI.getDeckLangOverrides(),
+    });
+    this.patch({ deckLangs });
+  }
+
+  async resolvePendingDeckSetup(mode = 'fresh') {
+    const setup = this.state.pendingDeckSetup;
+    if (!setup) return;
+    const fresh = createDefaultClientState(mode === 'carry' ? setup.otherSpeciesId : 'fire');
+    if (mode === 'carry') {
+      fresh.coins = Math.max(0, Number(setup.otherCoins) || 0);
+      fresh.ownedItems = Array.isArray(setup.otherOwnedItems) ? [...setup.otherOwnedItems] : ['none'];
+      fresh.equipped = { ...(setup.otherEquipped || { hat: 'none', aura: 'aura_none', decor: 'decor_none' }) };
+      fresh.tutorial = true;
+    }
+    this.patch({
+      pendingDeckSetup: null,
+      points: 0,
+      exp: 0,
+      selectedBiomeIdx: 0,
+      client: fresh,
+    });
+    await this.persistProgress();
   }
 
   async persistProgress() {

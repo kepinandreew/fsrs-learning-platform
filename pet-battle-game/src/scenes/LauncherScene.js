@@ -29,10 +29,19 @@ export class LauncherScene extends Phaser.Scene {
     this.modalLayer = this.add.container(0, 0).setDepth(120);
     this.unsub = gameStore.subscribe(() => this.rebuildLayout());
     this.scale.on('resize', this.onResize, this);
+    this.onVisibilityChange = () => {
+      if (!this._alive || typeof document === 'undefined' || document.hidden) return;
+      const st = gameStore.state;
+      if (st.userId && st.selectedDeckId && Date.now() - (st.lastItemsFetchAt || 0) > 30_000) {
+        gameStore.refreshDeckData().catch(() => null);
+      }
+    };
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.events.once('shutdown', () => {
       this._alive = false;
       if (this.unsub) this.unsub();
       this.scale.off('resize', this.onResize, this);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibilityChange);
     });
 
     this.rebuildLayout();
@@ -59,9 +68,11 @@ export class LauncherScene extends Phaser.Scene {
 
   onResize() {
     if (!this._alive) return;
-    const hadDeckModal = Boolean(this.modalLayer?.list?.length);
+    const hadDeckModal = Boolean(this._activeModal === 'deck' && this.modalLayer?.list?.length);
+    const hadCarryModal = Boolean(this._activeModal === 'carry' && this.modalLayer?.list?.length);
     this.rebuildLayout();
-    if (hadDeckModal) this.openDeckModal();
+    if (hadCarryModal && gameStore.state.pendingDeckSetup) this.openCarryOverModal();
+    else if (hadDeckModal) this.openDeckModal();
   }
 
   getTimeOfDayTint() {
@@ -78,44 +89,142 @@ export class LauncherScene extends Phaser.Scene {
     return list;
   }
 
+  openCarryOverModal() {
+    const setup = gameStore.state.pendingDeckSetup;
+    if (!this._alive || !this.modalLayer || !setup) return;
+    this._activeModal = 'carry';
+    this.modalLayer.removeAll(true);
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const shade = this.add.rectangle(w / 2, h / 2, w, h, 0x0f172a, 0.78).setInteractive();
+    const cardW = Math.min(540, w - 36);
+    const cardH = 310;
+    const card = createToonPanel(this, { x: w / 2, y: h / 2, w: cardW, h: cardH, radius: 26 });
+    const title = this.add.text(w / 2, h / 2 - 102, '🏝️ Petualangan Topik Baru!', {
+      fontFamily: FONTS.display, fontSize: '24px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    }).setOrigin(0.5);
+    const desc = this.add.text(w / 2, h / 2 - 42, 'Topik ini belum punya progress.\nMau bawa pet, koin & kosmetik dari topik lain,\natau mulai benar-benar baru?', {
+      fontFamily: FONTS.body, fontSize: '16px', fontStyle: 'bold', color: '#475569', align: 'center',
+      wordWrap: { width: cardW - 48 },
+    }).setOrigin(0.5);
+
+    const carryBtn = createGlossyButton(this, {
+      x: w / 2, y: h / 2 + 40, w: cardW - 60, h: 66, color: 'green',
+      label: `🎁 Bawa Pet & ${setup.otherCoins || 0} 🪙`, fontSize: 18,
+      onClick: async () => {
+        this._activeModal = null;
+        this.modalLayer.removeAll(true);
+        await gameStore.resolvePendingDeckSetup('carry');
+      },
+    });
+    const freshBtn = createGlossyButton(this, {
+      x: w / 2, y: h / 2 + 114, w: cardW - 60, h: 64, color: 'yellow',
+      label: '🥚 Mulai Baru di Topik Ini', fontSize: 17,
+      onClick: async () => {
+        this._activeModal = null;
+        this.modalLayer.removeAll(true);
+        await gameStore.resolvePendingDeckSetup('fresh');
+      },
+    });
+    this.modalLayer.add([shade, card, title, desc, carryBtn, freshBtn]);
+  }
+
   openDeckModal() {
     if (!this._alive || !this.modalLayer) return;
+    this._activeModal = 'deck';
     this.modalLayer.removeAll(true);
     const w = this.scale.width;
     const h = this.scale.height;
     const decks = gameStore.state.decks || [];
+    const pageSize = 5;
+    const totalPages = Math.max(1, Math.ceil(decks.length / pageSize));
+    this.deckModalPage = Math.max(0, Math.min(totalPages - 1, this.deckModalPage || 0));
+    const slice = decks.slice(this.deckModalPage * pageSize, (this.deckModalPage + 1) * pageSize);
+
     const shade = this.add.rectangle(w / 2, h / 2, w, h, 0x0f172a, 0.72).setInteractive();
-    const cardW = Math.min(560, w - 36);
-    const cardH = Math.min(560, 170 + Math.min(5, decks.length) * 76);
+    const cardW = Math.min(580, w - 32);
+    const cardH = Math.min(h - 48, 224 + Math.max(1, slice.length) * 68);
     const card = createToonPanel(this, { x: w / 2, y: h / 2, w: cardW, h: cardH, radius: 26 });
-    const title = this.add.text(w / 2, h / 2 - cardH / 2 + 42, '📖 Buku Misi (Pilih Topik)', {
-      fontFamily: FONTS.display, fontSize: '24px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    const title = this.add.text(w / 2, h / 2 - cardH / 2 + 38, '📖 Buku Misi (Pilih Topik)', {
+      fontFamily: FONTS.display, fontSize: '23px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
     this.modalLayer.add([shade, card, title]);
 
-    decks.slice(0, 5).forEach((d, idx) => {
+    const deckBadge = (d) => {
+      const c = d.counts;
+      if (!c) return '';
+      if (c.flashcards === 0 && c.multipleChoice === 0) return ' • Kosong';
+      if (c.multipleChoice === 0) return ' • Dojo saja';
+      if (c.flashcards === 0) return ' • Battle saja';
+      if (c.multipleChoice < 7) return ` • ${c.multipleChoice}Q`;
+      return ` • ${c.flashcards}K/${c.multipleChoice}Q`;
+    };
+
+    slice.forEach((d, idx) => {
       const sel = d.id === gameStore.state.selectedDeckId;
-      const by = h / 2 - cardH / 2 + 106 + idx * 76;
+      const by = h / 2 - cardH / 2 + 96 + idx * 68;
+      const maxTitle = cardW < 460 ? 22 : 30;
+      const shortTitle = d.title.length > maxTitle ? `${d.title.slice(0, maxTitle - 1).trimEnd()}…` : d.title;
       const btn = createGlossyButton(this, {
-        x: w / 2, y: by, w: cardW - 56, h: 66,
+        x: w / 2, y: by, w: cardW - 48, h: 60,
         color: sel ? 'green' : 'blue',
-        label: `${sel ? '✓ ' : ''}${d.title}`.slice(0, 40),
-        fontSize: 17,
+        label: `${sel ? '✓ ' : ''}${shortTitle}${deckBadge(d)}`,
+        fontSize: cardW < 460 ? 14 : 15,
         onClick: async () => {
+          this._activeModal = null;
           this.modalLayer.removeAll(true);
           gameStore.patch({ selectedDeckId: d.id });
-          await gameStore.refreshDeckData();
+          await gameStore.refreshDeckData({ forceRefresh: false });
+          if (this._alive && gameStore.state.pendingDeckSetup) this.openCarryOverModal();
         },
       });
       this.modalLayer.add(btn);
     });
 
-    const closeBtn = createGlossyButton(this, {
-      x: w / 2, y: h / 2 + cardH / 2 - 48, w: 180, h: 64, color: 'grey', label: 'Tutup', fontSize: 18,
-      onClick: () => this.modalLayer.removeAll(true),
+    const footerY = h / 2 + cardH / 2 - 44;
+    const reloadBtn = createGlossyButton(this, {
+      x: w / 2 - Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(220, Math.floor((cardW - 60) / 2)), h: 60,
+      color: 'yellow', label: '🔄 Muat Ulang', fontSize: 15,
+      onClick: async () => {
+        this._activeModal = null;
+        this.modalLayer.removeAll(true);
+        await gameStore.refreshDeckData({ forceRefresh: true });
+      },
     });
-    this.modalLayer.add(closeBtn);
-    shade.on('pointerdown', () => this.modalLayer.removeAll(true));
+    const closeBtn = createGlossyButton(this, {
+      x: w / 2 + Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(190, Math.floor((cardW - 60) / 2)), h: 60,
+      color: 'grey', label: 'Tutup', fontSize: 16,
+      onClick: () => {
+        this._activeModal = null;
+        this.modalLayer.removeAll(true);
+      },
+    });
+    this.modalLayer.add([reloadBtn, closeBtn]);
+
+    if (totalPages > 1) {
+      const py = footerY - 58;
+      const prevBtn = createGlossyButton(this, {
+        x: w / 2 - 110, y: py, w: 96, h: 48, color: 'grey', label: '←', fontSize: 18,
+        disabled: this.deckModalPage <= 0,
+        onClick: () => { this.deckModalPage -= 1; this.openDeckModal(); },
+      });
+      const pLbl = this.add.text(w / 2, py, `${this.deckModalPage + 1} / ${totalPages}`, {
+        fontFamily: FONTS.display, fontSize: '16px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      }).setOrigin(0.5);
+      const nextBtn = createGlossyButton(this, {
+        x: w / 2 + 110, y: py, w: 96, h: 48, color: 'grey', label: '→', fontSize: 18,
+        disabled: this.deckModalPage >= totalPages - 1,
+        onClick: () => { this.deckModalPage += 1; this.openDeckModal(); },
+      });
+      prevBtn.setSize(96, 48);
+      nextBtn.setSize(96, 48);
+      this.modalLayer.add([prevBtn, pLbl, nextBtn]);
+    }
+
+    shade.on('pointerdown', () => {
+      this._activeModal = null;
+      this.modalLayer.removeAll(true);
+    });
   }
 
   rebuildLayout() {
@@ -226,7 +335,7 @@ export class LauncherScene extends Phaser.Scene {
     };
 
     if (!st.userId) {
-      const sub = this.add.text(cardX, cardY - 76, 'Latih kosakata Bahasa Inggris, kumpulkan Mana Ultimate,\ndan kalahkan Boss di 6 Biome!', {
+      const sub = this.add.text(cardX, cardY - 76, 'Latih kartu & soal dari topik pilihanmu,\nkumpulkan Mana Ultimate, dan kalahkan Boss di 6 Biome!', {
         fontFamily: FONTS.body, fontSize: '18px', fontStyle: 'bold', color: '#475569', align: 'center',
       }).setOrigin(0.5);
 
@@ -281,18 +390,25 @@ export class LauncherScene extends Phaser.Scene {
 
     // Buku Misi (Deck Modal)
     const curDeck = st.decks.find((d) => d.id === st.selectedDeckId);
+    const prof = st.deckProfile || { flashcards: 1, multipleChoice: 1, badge: '' };
     const rawDeckTitle = curDeck ? curDeck.title : 'Memuat topik...';
-    const deckTitle = rawDeckTitle.length > 34 ? `${rawDeckTitle.slice(0, 33).trimEnd()}…` : rawDeckTitle;
+    const deckTitle = rawDeckTitle.length > 28 ? `${rawDeckTitle.slice(0, 27).trimEnd()}…` : rawDeckTitle;
+    const badgeTag = prof.badge && curDeck ? ` [${prof.badge}]` : '';
     const deckBtn = createGlossyButton(this, {
-      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 Misi: ${deckTitle}`, fontSize: cardW < 540 ? 15 : 16,
+      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 ${deckTitle}${badgeTag}`, fontSize: cardW < 540 ? 14 : 15,
       onClick: () => this.openDeckModal(),
     });
 
     // Primary Actions: Dojo Flashcard + Peta 6 Biome
     const halfW = Math.floor((cardW - 74) / 2);
+    const hasFc = !curDeck || prof.flashcards > 0;
+    const hasMc = !curDeck || prof.multipleChoice > 0;
     const dueTag = st.dueCount > 0 ? ` (${st.dueCount})` : '';
     const dojoBtn = createGlossyButton(this, {
-      x: cardX - halfW / 2 - 7, y: cardY + cardH * 0.16, w: halfW, h: 72, color: 'green', label: `⚡ Dojo${dueTag}`, fontSize: 19,
+      x: cardX - halfW / 2 - 7, y: cardY + cardH * 0.16, w: halfW, h: 72,
+      color: hasFc ? 'green' : 'grey',
+      disabled: !hasFc,
+      label: hasFc ? `⚡ Dojo${dueTag}` : '⚡ Dojo (Kosong)', fontSize: hasFc ? 19 : 16,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('DojoScene');
@@ -300,8 +416,10 @@ export class LauncherScene extends Phaser.Scene {
     });
     const selBiome = BIOMES[Math.min(st.selectedBiomeIdx || 0, st.client.unlockedStage || 0)] || BIOMES[0];
     const mapBtn = createGlossyButton(this, {
-      x: cardX + halfW / 2 + 7, y: cardY + cardH * 0.16, w: halfW, h: 72, color: 'yellow',
-      label: `🗺️ Peta (${selBiome.idx + 1}/6)`, fontSize: 19,
+      x: cardX + halfW / 2 + 7, y: cardY + cardH * 0.16, w: halfW, h: 72,
+      color: hasMc ? 'yellow' : 'grey',
+      disabled: !hasMc,
+      label: hasMc ? `🗺️ Peta (${selBiome.idx + 1}/6)` : '🗺️ Belum Ada Soal', fontSize: hasMc ? 19 : 15,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('WorldMapScene');
@@ -326,8 +444,13 @@ export class LauncherScene extends Phaser.Scene {
 
     // Quick Attack current biome pill at bottom
     const quickGo = createGlossyButton(this, {
-      x: cardX, y: cardY + cardH * 0.425, w: cardW - 60, h: 64, color: 'yellow',
-      label: `⚔️ Langsung Serang Stage ${selBiome.idx + 1}: ${selBiome.name}`, fontSize: cardW < 540 ? 15 : 17,
+      x: cardX, y: cardY + cardH * 0.425, w: cardW - 60, h: 64,
+      color: hasMc ? 'yellow' : 'grey',
+      disabled: !hasMc,
+      label: hasMc
+        ? `⚔️ Serang Stage ${selBiome.idx + 1}: ${selBiome.name}${prof.shortBattle ? ` (${prof.multipleChoice}Q)` : ''}`
+        : '⚔️ Topik Ini Belum Punya Soal PG',
+      fontSize: cardW < 540 ? 15 : 16,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('BattleScene', { biomeIdx: selBiome.idx });

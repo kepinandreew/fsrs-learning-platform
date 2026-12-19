@@ -10,6 +10,7 @@ import { getEvolutionInfo } from '../logic/evolution.js';
 import { buildStudyQueue, getCardRarityFrame, computeStudyRewards } from '../logic/study.js';
 import { createToonPanel, createGlossyButton, createProgressBar } from '../ui/ToonWidgets.js';
 import { createPetAvatar } from '../ui/PetAvatar.js';
+import { createFittedText, openFullTextModal, loadRemoteImageTexture } from '../ui/FitText.js';
 import { advanceDailyQuests, updateDailyStreak } from '../logic/quests.js';
 import { burstParticles, spawnDamagePopup } from '../fx/BattleFX.js';
 
@@ -69,10 +70,14 @@ export class DojoScene extends Phaser.Scene {
   async loadQueue() {
     const st = gameStore.state;
     try {
-      const dueData = await PetBattleAPI.fetchDueQueue(st.userId, st.selectedDeckId);
+      const isStale = Date.now() - (st.lastItemsFetchAt || 0) > 30_000;
+      if (!st.items.length || isStale) await gameStore.refreshDeckData();
+      if (!this._alive) return;
+      const cur = gameStore.state;
+      const dueData = await PetBattleAPI.fetchDueQueue(cur.userId, cur.selectedDeckId);
       if (!this._alive) return;
       gameStore.patch({ dueData, dueCount: Number(dueData?.counts?.totalDue) || 0 });
-      this.queue = buildStudyQueue(dueData, st.items, 8);
+      this.queue = buildStudyQueue(dueData, cur.items, 8);
     } catch (err) {
       if (this._alive) this.renderNotice(err.message || 'Gagal memuat jadwal Flashcard FSRS.');
       return;
@@ -139,6 +144,17 @@ export class DojoScene extends Phaser.Scene {
       this.busy = false;
       this.statusLine = 'Ketuk kartu untuk membalik & kumpulkan Mana Ultimate!';
       this.responseClock = createResponseClock();
+      const card = this.queue[this.index];
+      if (card?.imageUrl && !card._imgLoadedOnce) {
+        card._imgLoadedOnce = true;
+        const myIdx = this.index;
+        loadRemoteImageTexture(this, card.imageUrl, 2500).then((key) => {
+          if (!this._alive || this.index !== myIdx) return;
+          card._imgKey = key;
+          this.presentCard(true);
+        });
+        return;
+      }
     }
 
     this.renderBackground();
@@ -221,34 +237,86 @@ export class DojoScene extends Phaser.Scene {
       fontFamily: FONTS.display, fontSize: '14px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
 
+    const langs = gameStore.state.deckLangs || { front: 'id-ID', back: 'id-ID' };
+    const spkText = this.isFlipped ? card.back : card.front;
+    const spkLang = this.isFlipped ? langs.back : langs.front;
     const spkBtn = createGlossyButton(this, {
       x: cardW / 2 - 48, y: -cardH / 2 + 44, w: 68, h: 64, color: 'blue', label: '', iconKey: 'icon_play',
-      onClick: () => gameAudio.speakText(card.front, card.audioUrl, this.responseClock, 'en-US'),
+      onClick: () => gameAudio.speakText(spkText, this.isFlipped ? null : card.audioUrl, this.responseClock, spkLang),
     });
 
     this.cardGroup.add([cardBg, badgeBg, badgeTxt, spkBtn]);
 
+    const hasImg = Boolean(card._imgKey && this.textures.exists(card._imgKey));
+    let contentX = 0;
+    let contentW = cardW - 64;
+    if (hasImg && !this.isFlipped) {
+      const imgMaxW = isPortrait ? 150 : 175;
+      const imgMaxH = cardH - 125;
+      const cImg = this.add.image(-cardW / 2 + 28 + imgMaxW / 2, 0, card._imgKey);
+      cImg.setScale(Math.min(imgMaxW / cImg.width, imgMaxH / cImg.height));
+      this.cardGroup.add(cImg);
+      contentX = imgMaxW / 2 + 12;
+      contentW = cardW - imgMaxW - 84;
+    }
+
+    let truncatedFull = null;
     if (!this.isFlipped) {
-      const frontTxt = this.add.text(0, -10, card.front, {
-        fontFamily: FONTS.display, fontSize: card.front.length > 18 ? '34px' : '46px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
-        wordWrap: { width: cardW - 64 }, align: 'center',
-      }).setOrigin(0.5);
-      const hintTxt = this.add.text(0, cardH / 2 - 38, '👆 Ketuk kartu untuk membalik 3D ↻', {
-        fontFamily: FONTS.body, fontSize: '16px', fontStyle: 'bold', color: '#0F766E',
-      }).setOrigin(0.5);
-      this.cardGroup.add([frontTxt, hintTxt]);
-    } else {
-      const smallFront = this.add.text(0, -56, card.front, {
-        fontFamily: FONTS.body, fontSize: '22px', fontStyle: 'bold', color: '#64748B',
-      }).setOrigin(0.5);
-      const backTxt = this.add.text(0, 8, card.back, {
-        fontFamily: FONTS.display, fontSize: card.back.length > 22 ? '30px' : '40px', fontStyle: 'bold', color: '#15803D',
-        wordWrap: { width: cardW - 64 }, align: 'center',
-      }).setOrigin(0.5);
-      const hintTxt = this.add.text(0, cardH / 2 - 38, 'Seberapa ingat kamu dengan kata ini?', {
+      const fFit = createFittedText(this, {
+        x: contentX,
+        y: -6,
+        text: card.front,
+        maxW: contentW,
+        maxH: cardH - 140,
+        startFontSize: card.front.length > 26 ? 28 : 44,
+        minFontSize: 15,
+      });
+      if (fFit.truncated) truncatedFull = { title: '📖 Sisi Depan Kartu', text: card.front };
+      const hintTxt = this.add.text(0, cardH / 2 - 34, '👆 Ketuk kartu untuk membalik 3D ↻', {
         fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: '#0F766E',
       }).setOrigin(0.5);
-      this.cardGroup.add([smallFront, backTxt, hintTxt]);
+      this.cardGroup.add([fFit.textObj, hintTxt]);
+    } else {
+      const sfFit = createFittedText(this, {
+        x: 0,
+        y: -cardH / 2 + 86,
+        text: card.front,
+        maxW: cardW - 96,
+        maxH: 46,
+        startFontSize: 20,
+        minFontSize: 13,
+        style: { fontFamily: FONTS.body, color: '#64748B' },
+      });
+      const bFit = createFittedText(this, {
+        x: 0,
+        y: 12,
+        text: card.back,
+        maxW: cardW - 64,
+        maxH: cardH - 165,
+        startFontSize: card.back.length > 28 ? 26 : 38,
+        minFontSize: 14,
+        style: { color: '#15803D' },
+      });
+      if (sfFit.truncated || bFit.truncated) {
+        truncatedFull = { title: '📖 Isi Kartu Lengkap', text: `Depan:\n${card.front}\n\nBelakang:\n${card.back}` };
+      }
+      const hintTxt = this.add.text(0, cardH / 2 - 34, 'Seberapa ingat kamu dengan kartu ini?', {
+        fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: '#0F766E',
+      }).setOrigin(0.5);
+      this.cardGroup.add([sfFit.textObj, bFit.textObj, hintTxt]);
+    }
+
+    if (truncatedFull) {
+      const info = truncatedFull;
+      const fullBtn = createGlossyButton(this, {
+        x: -cardW / 2 + 84, y: cardH / 2 - 34, w: 132, h: 42, color: 'grey', label: '📖 Penuh', fontSize: 13,
+        onClick: () => {
+          this.responseClock?.pause('modal');
+          openFullTextModal(this, { ...info, onClose: () => this.responseClock?.resume('modal') });
+        },
+      });
+      fullBtn.setSize(132, 42);
+      this.cardGroup.add(fullBtn);
     }
 
     // Card tap / swipe support (excluding speaker button area)

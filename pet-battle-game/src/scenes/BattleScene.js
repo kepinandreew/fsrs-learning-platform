@@ -11,6 +11,8 @@ import { recordAnalyticsEvent, getRecentAnsweredItemIds } from '../core/analytic
 import { selectSmartBattleQuestions } from '../logic/selector.js';
 import { buildWavePlan } from '../logic/waves.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
+import { buildChoiceOrder, resolveDisplayIndexForOriginal, getChoiceGridLayout } from '../logic/deckProfile.js';
+import { createFittedText, openFullTextModal, loadRemoteImageTexture } from '../ui/FitText.js';
 import {
   PLAYER_MAX_HEARTS, MANA_PER_CORRECT, EXP_PER_CORRECT,
   VICTORY_BONUS_COINS, PARTICIPATION_COINS,
@@ -118,7 +120,8 @@ export class BattleScene extends Phaser.Scene {
   async prepareBattleData() {
     try {
       const st = gameStore.state;
-      if (!st.items.length) await gameStore.refreshDeckData();
+      const isStale = Date.now() - (st.lastItemsFetchAt || 0) > 30_000;
+      if (!st.items.length || isStale) await gameStore.refreshDeckData();
       if (!this._alive) return;
 
       const cooldownIds = await getRecentAnsweredItemIds(st.userId).catch(() => new Set());
@@ -363,11 +366,13 @@ export class BattleScene extends Phaser.Scene {
       fill: curWave.isBoss ? PALETTE.toonBrown : PALETTE.creamBg,
       stroke: curWave.isBoss ? PALETTE.actionGold : PALETTE.toonBrown,
     }).setDepth(80);
+    const shortTag = this.questions.length < 7 ? ` • Battle singkat (${this.questions.length} soal)` : '';
     const title = this.add.text(width / 2, height * 0.44, curWave.isBoss
       ? `👑 BOSS MUNCUL: ${curWave.enemyName.toUpperCase()}!`
-      : `⚔️ Gelombang ${curWave.waveNumber}: ${curWave.enemyName}!`, {
-      fontFamily: FONTS.display, fontSize: '26px', fontStyle: 'bold',
+      : `⚔️ Gelombang ${curWave.waveNumber}: ${curWave.enemyName}!${shortTag}`, {
+      fontFamily: FONTS.display, fontSize: this.isPortrait ? '22px' : '25px', fontStyle: 'bold',
       color: curWave.isBoss ? '#FEF08A' : PALETTE.css.toonBrown,
+      wordWrap: { width: Math.min(500, width - 72) }, align: 'center',
     }).setOrigin(0.5).setDepth(81);
 
     this.time.delayedCall(650, () => {
@@ -395,11 +400,25 @@ export class BattleScene extends Phaser.Scene {
     this.feedbackText = '';
     this.lastSelectedIdx = -1;
     this.lastCorrectIdx = -1;
+    this.lastSelectedDispIdx = -1;
+    this.lastCorrectDispIdx = -1;
 
     const q = this.questions[this.qIndex];
+    q._choiceOrder = buildChoiceOrder(q.choices);
+    q._imgKey = null;
     const m = gameStore.state.client.pace?.m || 1.25;
     this.currentBudgetMs = computeQuestionBudgetMs(q.question, q.choices, m);
     this.responseClock = createResponseClock();
+
+    const myQIdx = this.qIndex;
+    if (q.imageUrl) {
+      loadRemoteImageTexture(this, q.imageUrl, 2500).then((key) => {
+        if (!this._alive || this.qIndex !== myQIdx) return;
+        q._imgKey = key;
+        this.renderQuestionDeck(true);
+      });
+      return;
+    }
 
     this.renderQuestionDeck(true);
   }
@@ -413,58 +432,95 @@ export class BattleScene extends Phaser.Scene {
     const q = this.questions[this.qIndex];
     if (!q) return;
 
+    const order = Array.isArray(q._choiceOrder) && q._choiceOrder.length > 0
+      ? q._choiceOrder
+      : (q._choiceOrder = buildChoiceOrder(q.choices));
+    const { cols, rows } = getChoiceGridLayout(order.length, this.isPortrait);
+    const hasImg = Boolean(q._imgKey && this.textures.exists(q._imgKey));
+
     const deckW = this.isPortrait ? Math.min(670, w - 28) : Math.min(1120, w - 80);
-    const qBoxH = this.isPortrait ? 132 : 94;
-    const qBoxY = this.isPortrait ? h - 390 : h - 178;
+    const gap = 12;
+    const btnW = Math.floor((deckW - gap * (cols - 1)) / cols);
+    const btnH = this.isPortrait
+      ? (rows >= 3 ? 74 : 84)
+      : (rows >= 2 ? 72 : 84);
+    const answersTotalH = rows * btnH + (rows - 1) * gap;
+    const qBoxH = this.isPortrait ? (hasImg ? 154 : 126) : (hasImg ? 116 : 94);
+    const bottomPad = 18;
+    const row0Y = h - bottomPad - answersTotalH + btnH / 2;
+    const qBoxY = row0Y - btnH / 2 - 14 - qBoxH / 2;
 
     const deckWrap = this.add.container(0, animateEntry ? 45 : 0);
     if (animateEntry) deckWrap.setAlpha(0);
 
     const qPanel = createToonPanel(this, { x: w / 2, y: qBoxY, w: deckW, h: qBoxH, radius: 22 });
-    const qLen = String(q.question || '').length;
-    const qFontPx = qLen > 95 ? 19 : qLen > 60 ? 22 : 25;
-    const qTxt = this.add.text(w / 2 - deckW / 2 + 28, qBoxY, q.question, {
-      fontFamily: FONTS.display,
-      fontSize: `${qFontPx}px`,
-      fontStyle: 'bold',
-      color: PALETTE.css.toonBrown,
-      wordWrap: { width: deckW - 125, useAdvancedWrap: true },
-    }).setOrigin(0, 0.5);
+    deckWrap.add(qPanel);
 
+    let textLeftPad = 24;
+    if (hasImg) {
+      const imgMaxW = this.isPortrait ? 118 : 138;
+      const imgMaxH = qBoxH - 20;
+      const qImg = this.add.image(w / 2 - deckW / 2 + 16 + imgMaxW / 2, qBoxY, q._imgKey);
+      qImg.setScale(Math.min(imgMaxW / qImg.width, imgMaxH / qImg.height));
+      deckWrap.add(qImg);
+      textLeftPad = 24 + imgMaxW + 12;
+    }
+
+    const rightControlsW = 92;
+    const qFitted = createFittedText(this, {
+      x: w / 2 - deckW / 2 + textLeftPad,
+      y: qBoxY,
+      text: q.question,
+      maxW: Math.max(120, deckW - textLeftPad - rightControlsW),
+      maxH: qBoxH - 20,
+      startFontSize: this.isPortrait ? 22 : 25,
+      minFontSize: 13,
+      originX: 0,
+      originY: 0.5,
+      style: { align: 'left' },
+    });
+    deckWrap.add(qFitted.textObj);
+
+    const qLang = gameStore.state.deckLangs?.question || 'id-ID';
     const spkBtn = createGlossyButton(this, {
-      x: w / 2 + deckW / 2 - 48,
+      x: w / 2 + deckW / 2 - 46,
       y: qBoxY,
       w: 68,
       h: 64,
       color: 'blue',
       label: '',
       iconKey: 'icon_play',
-      onClick: () => gameAudio.speakText(q.question, q.audioUrl, this.responseClock),
+      onClick: () => gameAudio.speakText(q.question, q.audioUrl, this.responseClock, qLang),
     });
+    deckWrap.add(spkBtn);
 
-    deckWrap.add([qPanel, qTxt, spkBtn]);
-
-    const letters = ['A', 'B', 'C', 'D'];
-    const colors = ['green', 'blue', 'yellow', 'red'];
-    const cols = this.isPortrait ? 2 : 4;
-    const gap = 14;
-    const btnW = Math.floor((deckW - gap * (cols - 1)) / cols);
-    const btnH = this.isPortrait ? 88 : 84;
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const colors = ['green', 'blue', 'yellow', 'red', 'blue', 'green'];
     const startX = w / 2 - deckW / 2 + btnW / 2;
-    const row0Y = this.isPortrait ? qBoxY + qBoxH / 2 + 64 : qBoxY + qBoxH / 2 + 58;
+    let anyTruncated = qFitted.truncated;
 
-    q.choices.slice(0, 4).forEach((choiceText, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
+    order.forEach((entry, dispIdx) => {
+      const col = dispIdx % cols;
+      const row = Math.floor(dispIdx / cols);
       const bx = startX + col * (btnW + gap);
       const by = row0Y + row * (btnH + gap);
 
-      let btnCol = colors[idx % 4];
-      if (this.lastCorrectIdx >= 0) {
-        if (idx === this.lastCorrectIdx) btnCol = 'green';
-        else if (idx === this.lastSelectedIdx) btnCol = 'red';
+      let btnCol = colors[dispIdx % colors.length];
+      if (this.lastCorrectDispIdx >= 0) {
+        if (dispIdx === this.lastCorrectDispIdx) btnCol = 'green';
+        else if (dispIdx === this.lastSelectedDispIdx) btnCol = 'red';
         else btnCol = 'grey';
       }
+
+      const rawText = String(entry.text || '');
+      const textMaxW = btnW - 84;
+      const maxCharsApprox = Math.max(14, Math.floor((textMaxW / 7.5) * 2.4));
+      let displayLabel = rawText;
+      if (rawText.length > maxCharsApprox) {
+        displayLabel = `${rawText.slice(0, maxCharsApprox - 1).trimEnd()}…`;
+        anyTruncated = true;
+      }
+      const btnFont = displayLabel.length > 42 ? 13 : displayLabel.length > 26 ? 15 : displayLabel.length > 16 ? 17 : 20;
 
       const btn = createGlossyButton(this, {
         x: bx,
@@ -472,24 +528,51 @@ export class BattleScene extends Phaser.Scene {
         w: btnW,
         h: btnH,
         color: btnCol,
-        prefixBadge: letters[idx],
-        label: String(choiceText),
-        fontSize: String(choiceText).length > 22 ? 17 : 21,
+        prefixBadge: letters[dispIdx] || String(dispIdx + 1),
+        label: displayLabel,
+        fontSize: btnFont,
         disabled: this.phase !== 'ANSWERING' && !animateEntry,
-        onClick: () => this.handleAnswer(idx),
+        onClick: () => this.handleAnswer(dispIdx),
       });
 
-      if (this.lastCorrectIdx >= 0) {
-        if (idx === this.lastCorrectIdx) btn.showOutcomeBadge(true);
-        else if (idx === this.lastSelectedIdx) btn.showOutcomeBadge(false);
+      if (this.lastCorrectDispIdx >= 0) {
+        if (dispIdx === this.lastCorrectDispIdx) btn.showOutcomeBadge(true);
+        else if (dispIdx === this.lastSelectedDispIdx) btn.showOutcomeBadge(false);
       }
 
       this.choiceButtons.push(btn);
       deckWrap.add(btn);
     });
 
+    if (anyTruncated) {
+      const fullText = [
+        q.question,
+        '',
+        ...order.map((e, i) => `${letters[i]}. ${e.text}`),
+      ].join('\n');
+      const fullBtn = createGlossyButton(this, {
+        x: w / 2 - deckW / 2 + 78,
+        y: qBoxY - qBoxH / 2 - 22,
+        w: 146,
+        h: 40,
+        color: 'grey',
+        label: '📖 Teks Penuh',
+        fontSize: 13,
+        onClick: () => {
+          this.responseClock?.pause('modal');
+          openFullTextModal(this, {
+            title: '📖 Soal & Pilihan Lengkap',
+            text: fullText,
+            onClose: () => this.responseClock?.resume('modal'),
+          });
+        },
+      });
+      fullBtn.setSize(146, 40);
+      deckWrap.add(fullBtn);
+    }
+
     if (this.feedbackText) {
-      const fbY = this.isPortrait ? qBoxY - qBoxH / 2 - 40 : qBoxY - qBoxH / 2 - 34;
+      const fbY = this.isPortrait ? qBoxY - qBoxH / 2 - (anyTruncated ? 74 : 40) : qBoxY - qBoxH / 2 - 34;
       const fbW = this.isPortrait ? Math.min(deckW, 660) : Math.min(deckW - 290, 780);
       const fbX = this.isPortrait ? w / 2 : w / 2 + 130;
       const fbCard = createToonPanel(this, {
@@ -597,7 +680,7 @@ export class BattleScene extends Phaser.Scene {
     this.playEnemyCounterAttack(() => this.advanceTurn());
   }
 
-  async handleAnswer(selectedIndex) {
+  async handleAnswer(dispIndex) {
     if (this.phase !== 'ANSWERING') return;
     this.phase = 'RESOLVING';
     const responseTimeMs = this.responseClock.stop();
@@ -605,23 +688,27 @@ export class BattleScene extends Phaser.Scene {
     this.choiceButtons.forEach((b) => b.setDisabled(true));
 
     const q = this.questions[this.qIndex];
+    const order = Array.isArray(q._choiceOrder) ? q._choiceOrder : [];
+    const origIndex = order[dispIndex]?.origIdx ?? dispIndex;
     const remMs = Math.max(0, this.currentBudgetMs - responseTimeMs);
     const { zone } = getHitZone(remMs, this.currentBudgetMs);
 
     try {
-      // Single idempotent submission to backend /quiz (§4 Rule 3)
+      // Single idempotent submission to backend /quiz (§4 Rule 3) using ORIGINAL choice index!
       const res = await PetBattleAPI.submitQuiz({
         externalUserId: gameStore.state.userId,
         displayName: gameStore.state.displayName,
         itemId: q.id,
-        selectedIndex,
+        selectedIndex: origIndex,
         responseTimeMs,
         sessionId: this.sessionId,
       });
 
       this.sessionAnswered += 1;
-      this.lastSelectedIdx = selectedIndex;
+      this.lastSelectedIdx = origIndex;
       this.lastCorrectIdx = res.correctIndex;
+      this.lastSelectedDispIdx = dispIndex;
+      this.lastCorrectDispIdx = resolveDisplayIndexForOriginal(order, res.correctIndex);
       this.paceOutcomes.push({
         correct: Boolean(res.isCorrect),
         timeout: false,

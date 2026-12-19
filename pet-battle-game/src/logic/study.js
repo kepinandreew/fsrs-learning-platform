@@ -7,7 +7,7 @@ export function buildStudyQueue(dueData, items = [], maxCards = 8) {
     : [...(dueData?.due || []), ...(dueData?.new || [])];
 
   const byId = new Map(
-    items.filter((i) => i && i.type === 'FLASHCARD').map((f) => [f.id, f]),
+    items.filter((i) => i && i.type === 'FLASHCARD' && i.isActive !== false).map((f) => [f.id, f]),
   );
 
   return rawQueue

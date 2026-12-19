@@ -168,7 +168,7 @@ export class OnboardingScene extends Phaser.Scene {
 
   renderTour(w, h, isPortrait) {
     const tips = [
-      { icon: '⚡', title: '1. Latihan di Dojo Flashcard', desc: 'Balik kartu kosakata & nilai sejujurnya!\nSetiap kartu mengisi ⚡ Mana Ultimate & EXP evolusi.' },
+      { icon: '⚡', title: '1. Latihan di Dojo Flashcard', desc: 'Balik kartu belajar & nilai sejujurnya!\nSetiap kartu mengisi ⚡ Mana Ultimate & EXP evolusi.' },
       { icon: '⚔️', title: '2. Bertarung di 6 Biome', desc: 'Jawab soal Pilihan Ganda secepatnya untuk\nserangan Critical & aktifkan Jurus Ultimate!' },
       { icon: '🏆', title: '3. Kumpulkan Koin & Berevolusi', desc: 'Buka 6 stage, beli topi/aura keren di Toko,\ndan evolusikan monstermu hingga Lv.3!' },
     ];

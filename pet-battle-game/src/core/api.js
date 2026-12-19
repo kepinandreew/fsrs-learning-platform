@@ -3,12 +3,31 @@
 import { MockPetBattleServer } from './mockServer.js';
 
 const STORAGE_CFG = 'pet_battle_api_cfg_v2';
+const STORAGE_DECK_LANG = 'pb_deck_lang_v1';
 const BAKING_DECK_ID = '00000000-0000-4000-8000-000000000005';
 const DEFAULT_CLOUD_URL = 'https://fsrs-learning-platform.vercel.app';
 const DEFAULT_API_KEY = 'lp_live_demo_pet_battle_sd_2026_secret_key';
 
 const preloadedImages = new Map();
 const preloadedAudio = new Map();
+const lastItemsMeta = new Map();
+
+export function getDeckLangOverrides() {
+  if (!hasWindow()) return {};
+  try { return JSON.parse(localStorage.getItem(STORAGE_DECK_LANG) || '{}') || {}; } catch { return {}; }
+}
+
+export function setDeckLangOverride(deckId, lang) {
+  if (!deckId || !hasWindow()) return;
+  const map = getDeckLangOverrides();
+  if (!lang || lang === 'auto') delete map[deckId];
+  else map[deckId] = String(lang).trim();
+  try { localStorage.setItem(STORAGE_DECK_LANG, JSON.stringify(map)); } catch {}
+}
+
+export function getItemsMeta(deckId = '') {
+  return lastItemsMeta.get(deckId || 'ALL') || { truncated: false, totalFetched: 0, pages: 0 };
+}
 
 function hasWindow() {
   return typeof window !== 'undefined';
@@ -79,7 +98,7 @@ export function normalizeMediaUrl(rawUrl, kind) {
 async function apiFetch(path, options = {}) {
   const cfg = getConfig();
   const method = String(options.method || 'GET').toUpperCase();
-  const useEtag = method === 'GET' && (path.startsWith('/api/items') || path.startsWith('/api/assets/manifest'));
+  const useEtag = !options.bypassEtag && method === 'GET' && (path.startsWith('/api/items') || path.startsWith('/api/assets/manifest'));
   const etagKey = useEtag ? `pb_etag_${cfg.baseUrl}_${path}` : '';
   let cached = null;
   if (etagKey && hasWindow()) {
@@ -177,17 +196,50 @@ export async function fetchDecks() {
   return filtered.length > 0 ? filtered : all;
 }
 
-export async function fetchItems(deckId) {
-  if (getConfig().mode === 'mock') return MockPetBattleServer.fetchItems(deckId);
-  const qs = new URLSearchParams({ limit: '150' });
-  if (deckId) qs.set('deckId', deckId);
-  const res = await apiFetch(`/api/items?${qs.toString()}`);
-  const list = Array.isArray(res.data) ? res.data : [];
-  return list.map((it) => ({
-    ...it,
-    imageUrl: normalizeMediaUrl(it.imageUrl, 'image'),
-    audioUrl: normalizeMediaUrl(it.audioUrl, 'audio'),
-  }));
+export async function fetchItems(deckId, { forceRefresh = false, maxItems = 1000 } = {}) {
+  const metaKey = deckId || 'ALL';
+  const seen = new Set();
+  const collected = [];
+  let cursor = null;
+  let pages = 0;
+  let truncated = false;
+  const isMock = getConfig().mode === 'mock';
+
+  while (pages < 10) {
+    pages += 1;
+    let res;
+    if (isMock) {
+      res = await MockPetBattleServer.fetchItemsPage(deckId, { limit: 200, cursor });
+    } else {
+      const qs = new URLSearchParams({ limit: '200' });
+      if (deckId) qs.set('deckId', deckId);
+      if (cursor) qs.set('cursor', cursor);
+      res = await apiFetch(`/api/items?${qs.toString()}`, { bypassEtag: forceRefresh });
+    }
+    const list = Array.isArray(res?.data) ? res.data : [];
+    for (const it of list) {
+      if (!it?.id || seen.has(it.id)) continue;
+      seen.add(it.id);
+      collected.push(isMock ? it : {
+        ...it,
+        imageUrl: normalizeMediaUrl(it.imageUrl, 'image'),
+        audioUrl: normalizeMediaUrl(it.audioUrl, 'audio'),
+      });
+      if (collected.length >= maxItems) {
+        truncated = Boolean(res?.meta?.nextCursor) || list.length > 0;
+        break;
+      }
+    }
+    const nextCursor = res?.meta?.nextCursor || null;
+    if (!nextCursor || collected.length >= maxItems || list.length === 0) {
+      if (nextCursor && collected.length >= maxItems) truncated = true;
+      break;
+    }
+    cursor = nextCursor;
+  }
+
+  lastItemsMeta.set(metaKey, { truncated, totalFetched: collected.length, pages });
+  return collected;
 }
 
 export async function fetchDueQueue(externalUserId, deckId) {
@@ -275,5 +327,8 @@ export const PetBattleAPI = {
   saveProgress,
   resetProgress,
   fetchLeaderboard,
+  getItemsMeta,
+  getDeckLangOverrides,
+  setDeckLangOverride,
   preloadedAudio,
 };

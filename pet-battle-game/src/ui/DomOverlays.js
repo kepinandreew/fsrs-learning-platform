@@ -204,6 +204,14 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
             <label for="pb-cfg-key">X-API-Key Aplikasi</label>
             <input id="pb-cfg-key" type="text" value="${esc(cfg.apiKey)}" />
           </div>
+          <div class="toon-field">
+            <label for="pb-cfg-lang">Bahasa Suara (TTS) Topik Aktif</label>
+            <select id="pb-cfg-lang">
+              <option value="auto" ${(PetBattleAPI.getDeckLangOverrides()[gameStore.state.selectedDeckId] || 'auto') === 'auto' ? 'selected' : ''}>Otomatis (Tag / Deteksi: ${esc(gameStore.state.deckLangs?.front || 'id-ID')})</option>
+              <option value="id-ID" ${PetBattleAPI.getDeckLangOverrides()[gameStore.state.selectedDeckId] === 'id-ID' ? 'selected' : ''}>Bahasa Indonesia (id-ID)</option>
+              <option value="en-US" ${PetBattleAPI.getDeckLangOverrides()[gameStore.state.selectedDeckId] === 'en-US' ? 'selected' : ''}>English (en-US)</option>
+            </select>
+          </div>
           <div class="toon-preset-row">
             <button type="button" id="pb-opt-motion" class="toon-chip">${gameStore.state.client.settings?.reduceMotion ? '✨ Kurangi Gerakan: ON' : '✨ Kurangi Gerakan: OFF'}</button>
             <button type="button" id="pb-opt-tour" class="toon-chip">🥚 Ulangi Tutorial Telur</button>
@@ -277,10 +285,13 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
   const renderLabTables = () => {
     const filtered = getFiltered();
     const honesty = computeHonestyReport(filtered);
+    const quizAll = filtered.filter((e) => e.kind === 'battle_quiz');
     document.getElementById('pb-subtab-lab').textContent = `📊 FSRS Lab (${filtered.length})`;
-    document.getElementById('pb-honesty-summary').innerHTML = honesty.honestyIndexPct !== null
+    const unlinkedCnt = quizAll.filter((q) => !q.flashcardId).length;
+    document.getElementById('pb-honesty-summary').innerHTML = (honesty.honestyIndexPct !== null
       ? `<strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> ${honesty.honestyIndexPct}% (${honesty.provenCount}/${honesty.totalSpotChecks} terbukti | EASY: ${honesty.byClaim.EASY.proven}/${honesty.byClaim.EASY.total}, GOOD: ${honesty.byClaim.GOOD.proven}/${honesty.byClaim.GOOD.total})`
-      : '<strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> Belum ada spot-check (kelompok V)';
+      : '<strong>🎯 Klaim vs Bukti (Indeks Kejujuran):</strong> Belum ada spot-check (kelompok V)')
+      + (unlinkedCnt > 0 ? `<div style="font-size:12px;color:#B45309;margin-top:3px">ℹ️ ${unlinkedCnt} soal kuis tanpa kartu sumber (grup F)</div>` : '');
 
     const dojoRows = filtered.filter((e) => e.kind === 'dojo_review').slice(-25).reverse();
     document.getElementById('pb-dojo-tbody').innerHTML = dojoRows.length
@@ -299,10 +310,10 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
         }).join('')
       : '<tr><td colspan="8">Belum ada log review Dojo pada filter ini.</td></tr>';
 
-    const quizRows = filtered.filter((e) => e.kind === 'battle_quiz').slice(-25).reverse();
+    const quizRows = quizAll.slice(-25).reverse();
     document.getElementById('pb-quiz-tbody').innerHTML = quizRows.length
       ? quizRows.map((q) => `<tr>
-          <td><b>${esc(q.group)}</b>${q.fallbackFlag ? ` (${esc(q.fallbackFlag)})` : ''}</td>
+          <td><b>${esc(q.group)}</b>${q.fallbackFlag ? ` (${esc(q.fallbackFlag)})` : ''}${!q.flashcardId ? ' <span style="font-size:10px;color:#B45309">(tanpa sumber)</span>' : ''}</td>
           <td>${esc(q.lastClaim || '-')}</td>
           <td>${q.timeout ? '⏰ Timeout' : q.isCorrect ? '✅ Benar' : '❌ Salah'}</td>
           <td>${esc(q.hitZone || '-')}</td>
@@ -421,6 +432,11 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
       baseUrl: document.getElementById('pb-cfg-url').value.trim(),
       apiKey: document.getElementById('pb-cfg-key').value.trim(),
     });
+    const langSel = document.getElementById('pb-cfg-lang');
+    if (langSel && gameStore.state.selectedDeckId) {
+      PetBattleAPI.setDeckLangOverride(gameStore.state.selectedDeckId, langSel.value);
+      gameStore.refreshDeckLanguages();
+    }
     if (gameStore.state.userId) {
       await gameStore.loadDecksAndProfile().catch(() => null);
     }
