@@ -3,7 +3,7 @@ import { PetBattleAPI } from './api.js';
 import { createDefaultClientState, migrateClientState, serializeSafeClientState } from './save.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
 import { computeDeckProfile, resolveDeckLanguages } from '../logic/deckProfile.js';
-import { buildStudyQueue } from '../logic/study.js';
+import { countPendingStudyCards } from '../logic/study.js';
 
 const SESSION_KEY = 'pb_player_session_v1';
 const LAST_BIOME_KEY = 'pb_last_biome_idx_v1';
@@ -160,7 +160,7 @@ class GameStore {
       items,
       overrides: PetBattleAPI.getDeckLangOverrides(),
     });
-    const dueCount = buildStudyQueue(dueData, items, 8).length;
+    const dueCount = countPendingStudyCards(dueData);
 
     this.patch({
       items,

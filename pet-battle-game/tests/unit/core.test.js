@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createResponseClock } from '../../src/core/clock.js';
 import { computeQuestionBudgetMs, getHitZone, updatePaceAfterBattle, DEFAULT_NEW_PLAYER_M } from '../../src/core/pace.js';
 import { migrateClientState, serializeSafeClientState, MAX_CLIENT_STATE_BYTES } from '../../src/core/save.js';
+import { resolveWaveTransition } from '../../src/logic/waves.js';
 
 describe('ResponseClock (FSRS Integrity Rule 1 & §6)', () => {
   it('ignores entry animation before start() and excludes audio/modal pause durations', () => {
@@ -96,5 +97,20 @@ describe('clientState v1 -> v2 Migration (§11.3)', () => {
     const serialized = serializeSafeClientState(v2);
     expect(JSON.stringify(serialized).length).toBeLessThan(MAX_CLIENT_STATE_BYTES);
     expect(serialized.equippedHat).toBe('crown');
+  });
+});
+
+describe('Wave Transition Rule (No Skip on Wrong Answer / Timeout)', () => {
+  it('advances waves ONLY when enemy HP reaches 0', () => {
+    // Enemy still has 13/40 HP even after reaching wave question index boundary -> stay on same wave!
+    expect(resolveWaveTransition({ hearts: 4, enemyHp: 13, waveIdx: 0, totalWaves: 3, nextQIndex: 2, totalQuestions: 7 })).toBe('continue');
+    // Enemy defeated with more waves & questions remaining -> advance wave
+    expect(resolveWaveTransition({ hearts: 5, enemyHp: 0, waveIdx: 0, totalWaves: 3, nextQIndex: 2, totalQuestions: 7 })).toBe('next_wave');
+    // Final boss defeated -> victory
+    expect(resolveWaveTransition({ hearts: 3, enemyHp: 0, waveIdx: 2, totalWaves: 3, nextQIndex: 7, totalQuestions: 7 })).toBe('victory');
+    // Out of hearts -> defeat even if enemy HP hits 0
+    expect(resolveWaveTransition({ hearts: 0, enemyHp: 0, waveIdx: 0, totalWaves: 3, nextQIndex: 2, totalQuestions: 7 })).toBe('defeat');
+    // Out of questions while enemy still alive -> defeat (no fake victory)
+    expect(resolveWaveTransition({ hearts: 4, enemyHp: 13, waveIdx: 0, totalWaves: 3, nextQIndex: 7, totalQuestions: 7 })).toBe('defeat');
   });
 });

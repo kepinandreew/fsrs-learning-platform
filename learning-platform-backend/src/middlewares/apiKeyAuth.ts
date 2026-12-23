@@ -20,6 +20,16 @@ export function clearAppKeyCache(): void {
   appKeyCache.clear();
 }
 
+const DEMO_PUBLISHABLE_KEY = 'lp_live_demo_pet_battle_sd_2026_client_key';
+const LEGACY_DEMO_ALIAS_KEY = 'lp_live_demo_pet_battle_sd_2026_secret_key';
+
+function getLookupHashes(key: string): { cacheKey: string; hashes: string[] } {
+  const primary = hashApiKey(key);
+  if (key === DEMO_PUBLISHABLE_KEY) return { cacheKey: primary, hashes: [primary, hashApiKey(LEGACY_DEMO_ALIAS_KEY)] };
+  if (key === LEGACY_DEMO_ALIAS_KEY) return { cacheKey: primary, hashes: [primary, hashApiKey(DEMO_PUBLISHABLE_KEY)] };
+  return { cacheKey: primary, hashes: [primary] };
+}
+
 /**
  * Autentikasi aplikasi client: header `X-API-Key: <key>`.
  * Mengisi `req.clientApp` sehingga seluruh query downstream wajib difilter per appId (isolasi multi-client).
@@ -28,12 +38,16 @@ export const apiKeyAuth = asyncHandler(async (req, _res, next) => {
   const key = req.header('x-api-key');
   if (!key) throw ApiError.unauthorized('Header X-API-Key diperlukan');
 
-  const keyHash = hashApiKey(key);
+  const { cacheKey, hashes } = getLookupHashes(key);
   const now = Date.now();
-  let cached = appKeyCache.get(keyHash);
+  let cached = appKeyCache.get(cacheKey);
 
   if (!cached || cached.exp < now) {
-    const app = await prisma.app.findUnique({ where: { apiKeyHash: keyHash } });
+    let app = null;
+    for (const h of hashes) {
+      app = await prisma.app.findUnique({ where: { apiKeyHash: h } });
+      if (app) break;
+    }
     if (!app || !app.isActive || app.revokedAt) throw ApiError.unauthorized('API Key tidak valid');
     cached = {
       id: app.id,
@@ -43,7 +57,7 @@ export const apiKeyAuth = asyncHandler(async (req, _res, next) => {
       exp: now + 30_000,
       lastTouch: cached?.lastTouch ?? 0,
     };
-    appKeyCache.set(keyHash, cached);
+    appKeyCache.set(cacheKey, cached);
   }
 
   req.clientApp = {

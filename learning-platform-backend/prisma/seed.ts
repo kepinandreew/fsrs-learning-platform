@@ -23,7 +23,7 @@ const SEED_APP = {
   id: '00000000-0000-4000-8000-000000000002',
   name: 'Baking Chef — English Food Vocabulary Game',
   description: 'Aplikasi game edukasi 2D berbasis Phaser.js untuk validasi REST API & algoritma FSRS.',
-  plainApiKey: `${API_KEY_PREFIX}demo_pet_battle_sd_2026_secret_key`,
+  plainApiKey: `${API_KEY_PREFIX}demo_pet_battle_sd_2026_client_key`,
   requestRetention: 0.9,
 };
 

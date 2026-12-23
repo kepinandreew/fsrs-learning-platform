@@ -20,7 +20,7 @@ import {
 import { initialDifficulty, initialStability } from '../src/fsrs/formulas';
 
 const BASE_URL = (process.env.BENCHMARK_BASE_URL || 'https://fsrs-learning-platform.vercel.app').replace(/\/+$/, '');
-const DEMO_API_KEY = process.env.BENCHMARK_API_KEY || 'lp_live_demo_pet_battle_sd_2026_secret_key';
+const DEMO_API_KEY = process.env.BENCHMARK_API_KEY || 'lp_live_demo_pet_battle_sd_2026_client_key';
 const DEV_EMAIL = process.env.BENCHMARK_DEV_EMAIL || 'developer@fsrs-platform.local';
 const DEV_PASSWORD = process.env.BENCHMARK_DEV_PASSWORD || 'Password123!';
 const ITERATIONS = Number(process.env.BENCHMARK_ITERATIONS || 5);

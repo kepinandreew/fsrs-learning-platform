@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStudyQueue, getCardRarityFrame, computeStudyRewards } from '../../src/logic/study.js';
+import { buildStudyQueue, countPendingStudyCards, getCardRarityFrame, computeStudyRewards } from '../../src/logic/study.js';
 import { MockPetBattleServer } from '../../src/core/mockServer.js';
 
 describe('Dojo Flashcard Logic (Fase 4)', () => {
@@ -22,5 +22,21 @@ describe('Dojo Flashcard Logic (Fase 4)', () => {
     expect(computeStudyRewards('AGAIN')).toEqual({ expGain: 5, manaGain: 15, coinsGain: 5 });
     expect(computeStudyRewards('GOOD')).toEqual({ expGain: 12, manaGain: 30, coinsGain: 12 });
     expect(computeStudyRewards('EASY')).toEqual({ expGain: 15, manaGain: 30, coinsGain: 15 });
+  });
+
+  it('decrements pending Dojo count after non-AGAIN review and preserves count on AGAIN', async () => {
+    const uid = 'dojo-count-test@demo.local';
+    await MockPetBattleServer.resetProgress(uid);
+    const before = await MockPetBattleServer.fetchDueQueue(uid);
+    const beforeCount = countPendingStudyCards(before);
+    expect(beforeCount).toBe(6);
+
+    await MockPetBattleServer.submitReview({ externalUserId: uid, itemId: 'fc-01', rating: 'AGAIN' });
+    const afterAgain = await MockPetBattleServer.fetchDueQueue(uid);
+    expect(countPendingStudyCards(afterAgain)).toBe(6);
+
+    await MockPetBattleServer.submitReview({ externalUserId: uid, itemId: 'fc-01', rating: 'GOOD' });
+    const afterGood = await MockPetBattleServer.fetchDueQueue(uid);
+    expect(countPendingStudyCards(afterGood)).toBe(5);
   });
 });

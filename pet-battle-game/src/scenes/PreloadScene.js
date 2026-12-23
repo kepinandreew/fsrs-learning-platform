@@ -45,7 +45,10 @@ export class PreloadScene extends Phaser.Scene {
       barFill.fillRoundedRect(cx - (bw - 64) / 2 + 3, cy + 15, fw, 20, 10);
     });
 
-    const rawBase = import.meta.env.BASE_URL || './';
+    const rawBase =
+      (typeof window !== 'undefined' && window.PET_BATTLE_ASSET_BASE) ||
+      import.meta.env.BASE_URL ||
+      './';
     const assetBase = `${rawBase.endsWith('/') ? rawBase : `${rawBase}/`}assets`;
 
     // Core Kenney CC0 UI Sprites

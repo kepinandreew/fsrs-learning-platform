@@ -4,7 +4,7 @@ import { appsApi, clearApiCache, decksApi } from '../api/client';
 import type { ClientApp, Deck } from '../api/types';
 import { QrShareModal } from '../components/apps/QrShareModal';
 
-const DEMO_SEEDED_API_KEY = 'lp_live_demo_pet_battle_sd_2026_secret_key';
+const DEMO_SEEDED_API_KEY = 'lp_live_demo_pet_battle_sd_2026_client_key';
 
 export function AppsPage() {
   const [apps, setApps] = useState<ClientApp[]>([]);

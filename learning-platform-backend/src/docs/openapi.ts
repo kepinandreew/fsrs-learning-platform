@@ -20,7 +20,7 @@ export function buildOpenApiSpec(baseUrl: string) {
           type: 'apiKey',
           in: 'header',
           name: 'X-API-Key',
-          description: 'Publishable / Client Key aplikasi (terbatas hanya untuk endpoint klien /api/*, ditolak pada /api/dashboard/*; contoh demo: lp_live_demo_pet_battle_sd_2026_secret_key)',
+          description: 'Publishable / Client Key aplikasi (terbatas hanya untuk endpoint klien /api/*, ditolak pada /api/dashboard/*; contoh demo: lp_live_demo_pet_battle_sd_2026_client_key)',
         },
       },
     },
@@ -312,8 +312,8 @@ export function renderApiDocsHtml(specUrl = '/api/openapi.json'): string {
   <main class="wrap">
     <div class="auth-bar">
       <div>
-        <label>X-API-Key Aplikasi Klien (Game)</label>
-        <input id="inp-key" value="lp_live_demo_pet_battle_sd_2026_secret_key" />
+        <label>Publishable / Client Key (X-API-Key) — Aplikasi Klien (Game)</label>
+        <input id="inp-key" value="lp_live_demo_pet_battle_sd_2026_client_key" />
       </div>
       <div>
         <label>Bearer JWT Developer (Opsional untuk rute /api/dashboard/*)</label>

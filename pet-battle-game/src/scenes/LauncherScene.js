@@ -84,7 +84,7 @@ export class LauncherScene extends Phaser.Scene {
 
   getContextQuotes(st, evo) {
     const list = [`Ayo berevolusi ke Lv.3!`, `Aku ${evo.name}, siap berlatih!`];
-    if (st.dueCount > 0) list.unshift(`Ada ${st.dueCount} kartu jatuh tempo di Dojo!`);
+    if (st.dueCount > 0) list.unshift(`Ada ${st.dueCount} kartu perlu diulas di Dojo!`);
     if ((st.client.mana || 0) >= 100) list.unshift('⚡ Mana Penuh! Ayo ke Arena!');
     return list;
   }
@@ -398,15 +398,24 @@ export class LauncherScene extends Phaser.Scene {
       this.root.add(b);
     });
 
-    // Buku Misi (Deck Modal)
+    // Buku Misi (Deck Modal) — size title capacity from actual button width and truncate on word boundary
     const curDeck = st.decks.find((d) => d.id === st.selectedDeckId);
     const prof = st.deckProfile || { flashcards: 1, multipleChoice: 1, badge: '' };
     const rawDeckTitle = curDeck ? curDeck.title : 'Memuat topik...';
     const badgeTag = prof.badge && curDeck ? ` [${prof.badge}]` : '';
-    const maxDeckTitle = Math.max(16, (cardW < 540 ? 30 : 42) - badgeTag.length);
-    const deckTitle = rawDeckTitle.length > maxDeckTitle ? `${rawDeckTitle.slice(0, maxDeckTitle - 1).trimEnd()}…` : rawDeckTitle;
+    const deckBtnW = cardW - 60;
+    const deckFont = cardW < 460 ? 13 : cardW < 560 ? 14 : 15;
+    const approxChars = Math.floor((deckBtnW - 44) / (deckFont * 0.56));
+    const maxDeckTitle = Math.max(22, approxChars - badgeTag.length - 3);
+    let deckTitle = rawDeckTitle;
+    if (rawDeckTitle.length > maxDeckTitle) {
+      const cut = rawDeckTitle.slice(0, maxDeckTitle - 1);
+      const lastSpace = cut.lastIndexOf(' ');
+      const cleanCut = lastSpace >= Math.floor(maxDeckTitle * 0.6) ? cut.slice(0, lastSpace) : cut;
+      deckTitle = `${cleanCut.trimEnd()}…`;
+    }
     const deckBtn = createGlossyButton(this, {
-      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 ${deckTitle}${badgeTag}`, fontSize: cardW < 540 ? 13 : 14,
+      x: cardX, y: cardY + cardH * 0.02, w: deckBtnW, h: 64, color: 'blue', label: `📖 ${deckTitle}${badgeTag}`, fontSize: deckFont,
       onClick: () => this.openDeckModal(),
     });
 

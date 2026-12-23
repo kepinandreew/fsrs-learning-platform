@@ -1,6 +1,18 @@
 // Pure Dojo Flashcard FSRS-5 Queue & Reward Helpers (Preserves legacy study.js rules + retry flagging)
 const DEFAULT_PREVIEW = { AGAIN: '1 mnt', HARD: '5 mnt', GOOD: '1 hari', EASY: '3 hari' };
 
+export function countPendingStudyCards(dueData) {
+  if (!dueData || typeof dueData !== 'object') return 0;
+  if (dueData.counts && typeof dueData.counts === 'object') {
+    const totalDue = Math.max(0, Number(dueData.counts.totalDue) || 0);
+    const totalNew = Math.max(0, Number(dueData.counts.returnedNew) || 0);
+    return totalDue + totalNew;
+  }
+  const dueLen = Array.isArray(dueData.due) ? dueData.due.length : 0;
+  const newLen = Array.isArray(dueData.new) ? dueData.new.length : 0;
+  return dueLen + newLen;
+}
+
 export function buildStudyQueue(dueData, items = [], maxCards = 8) {
   const rawQueue = Array.isArray(dueData?.deckQueue) && dueData.deckQueue.length > 0
     ? dueData.deckQueue
@@ -23,6 +35,12 @@ export function buildStudyQueue(dueData, items = [], maxCards = 8) {
         audioUrl: full.audioUrl || null,
         preview: entry.preview || DEFAULT_PREVIEW,
         cardState: cardMeta?.state || 'NEW',
+        isDue: Boolean(cardMeta?.isDue),
+        priorityRank: Number.isFinite(entry.priorityRank)
+          ? entry.priorityRank
+          : Number.isFinite(cardMeta?.priorityRank)
+            ? cardMeta.priorityRank
+            : 99,
         stability: Number(cardMeta?.stability) || 0,
         _retried: false,
       };

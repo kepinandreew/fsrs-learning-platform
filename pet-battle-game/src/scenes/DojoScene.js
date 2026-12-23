@@ -7,7 +7,7 @@ import { gameAudio } from '../core/audio.js';
 import { createResponseClock } from '../core/clock.js';
 import { recordAnalyticsEvent } from '../core/analytics.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
-import { buildStudyQueue, getCardRarityFrame, computeStudyRewards } from '../logic/study.js';
+import { buildStudyQueue, countPendingStudyCards, getCardRarityFrame, computeStudyRewards } from '../logic/study.js';
 import { createToonPanel, createGlossyButton, createProgressBar } from '../ui/ToonWidgets.js';
 import { createPetAvatar } from '../ui/PetAvatar.js';
 import { createFittedText, openFullTextModal, loadRemoteImageTexture } from '../ui/FitText.js';
@@ -76,7 +76,7 @@ export class DojoScene extends Phaser.Scene {
       const cur = gameStore.state;
       const dueData = await PetBattleAPI.fetchDueQueue(cur.userId, cur.selectedDeckId);
       if (!this._alive) return;
-      gameStore.patch({ dueData, dueCount: buildStudyQueue(dueData, cur.items, 8).length });
+      gameStore.patch({ dueData, dueCount: countPendingStudyCards(dueData) });
       this.queue = buildStudyQueue(dueData, cur.items, 8);
     } catch (err) {
       if (this._alive) this.renderNotice(err.message || 'Gagal memuat jadwal Flashcard FSRS.');
@@ -437,7 +437,8 @@ export class DojoScene extends Phaser.Scene {
       this.sessionMana += manaGain;
       this.reviewedCount += 1;
 
-      const nextDueCount = rating !== 'AGAIN'
+      const wasPending = Boolean(card.isDue || card.cardState === 'NEW' || card.priorityRank <= 1);
+      const nextDueCount = rating !== 'AGAIN' && wasPending
         ? Math.max(0, (st.dueCount || 0) - 1)
         : (st.dueCount || 0);
       gameStore.patch({ points: st.points + coinsGain, exp: st.exp + expGain, dueCount: nextDueCount });

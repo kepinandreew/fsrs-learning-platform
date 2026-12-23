@@ -181,12 +181,16 @@
         this.hudLayer.add(comboBadge);
       }
 
-      // 2. Stage: Chef Pip + Mixing Bowl + Question + Adaptive Jars
+      // 2. Stage: Question + Adaptive Jars (upper/wall area) & Chef Pip + Mixing Bowl (resting on front wooden counter)
       this.stageLayer.removeAll(true);
       const step = sess.steps[sess.stepIndex];
       if (!step) return;
 
-      const stageY = compactLand ? h * 0.30 : (isLandscape ? h * 0.37 : h * 0.36);
+      const chefScale = (compactLand ? 0.44 : isLandscape ? 0.72 : 0.64) * aScale;
+      const bowlScale = compactLand ? 0.62 : isLandscape ? 0.92 : 0.86;
+      const stageY = Math.round(h * (compactLand ? 0.75 : 0.72));
+      const chefHalfH = Math.round(105 * (compactLand ? 0.44 : isLandscape ? 0.72 : 0.64));
+      const chefTop = stageY - chefHalfH;
       const chefPose = this.feedbackInfo
         ? (this.feedbackInfo.isCorrect ? 'happy' : 'oops')
         : (sess.stepIndex % 2 === 0 ? 'mixing_a' : 'mixing_b');
@@ -194,18 +198,18 @@
       const chef = sprites.makeChef(this, isLandscape ? w * 0.30 : w * 0.28, stageY, {
         pose: chefPose,
         hatId: st.accountState.equippedHat,
-        scale: (compactLand ? 0.44 : isLandscape ? 0.72 : 0.46) * aScale,
+        scale: chefScale,
       });
 
       const bowlX = isLandscape ? w * 0.60 : w * 0.68;
-      const bowlY = stageY + (compactLand ? 16 : isLandscape ? 28 : 28);
-      const bowl = props.makeMixingBowl(this, bowlX, bowlY, compactLand ? 0.62 : isLandscape ? 0.92 : 0.68, cake.batterHex);
+      const bowlY = stageY + (compactLand ? 18 : 34);
+      const bowl = props.makeMixingBowl(this, bowlX, bowlY, bowlScale, cake.batterHex);
       bowl.setFill(sess.correct / stepTotal, cake.batterHex);
       this.bowlRef = bowl;
       this.chefRef = chef;
       this.stageLayer.add([chef, bowl]);
 
-      // Question Bubble (supports optional step.item.imageUrl thumbnail)
+      // Question Bubble (positioned cleanly below Top HUD against upper wall)
       this.ensureStepTexture(step);
       const qImgKey = step.item.imageUrl ? `quiz_img_${step.item.id}` : null;
       const hasQImg = Boolean(qImgKey && this.textures.exists(qImgKey));
@@ -220,8 +224,9 @@
         wordWrap: { width: qW - 86 - imgThumbW },
       }).setOrigin(0.5);
 
-      const qH = Math.max(compactLand ? 52 : (hasQImg ? 78 : 66), Math.min(126, qTxt.height + (compactLand ? 18 : 26)));
-      const qY = compactLand ? h * 0.48 : (isLandscape ? h * 0.50 : h * 0.47);
+      const topHudBottom = topY + (compactLand ? 24 : isLandscape ? 26 : (sess.combo >= 2 ? 52 : 28));
+      const qH = Math.max(compactLand ? 48 : (hasQImg ? 78 : 66), Math.min(116, qTxt.height + (compactLand ? 16 : 24)));
+      const qY = topHudBottom + (compactLand ? 8 : 14) + qH / 2;
       const qPanel = uiKit.makePanel(this, w / 2, qY, qW, qH, { radius: 22, fill: 0xfffdf9 });
       if (hasQImg) {
         const sp = this.add.image(-qW / 2 + 16 + imgThumbW / 2, 0, qImgKey);
@@ -239,11 +244,13 @@
       this.stageLayer.add(qPanel);
 
       // 3. Feedback Overlay (on correct) OR compact banner + highlighted jars (on wrong)
-      let areaTop = qY + qH / 2 + 16;
+      let areaTop = qY + qH / 2 + (compactLand ? 8 : 12);
+      const areaBottom = Math.max(areaTop + 72, chefTop - (compactLand ? 12 : 20));
       if (this.feedbackInfo && this.feedbackInfo.isCorrect) {
         const fbW = Math.min(w - padX * 2, 760);
-        const fbY = h * 0.74;
-        const fbPanel = uiKit.makePanel(this, w / 2, fbY, fbW, 136, {
+        const fbH = Math.min(132, Math.max(96, areaBottom - areaTop - 8));
+        const fbY = Math.round((areaTop + areaBottom) / 2);
+        const fbPanel = uiKit.makePanel(this, w / 2, fbY, fbW, fbH, {
           radius: 24,
           fill: 0xd1fae5,
           rim: 0x1fa583,
@@ -264,7 +271,7 @@
 
       if (this.feedbackInfo && !this.feedbackInfo.isCorrect) {
         const fbW = Math.min(w - padX * 2, 860);
-        const fbH = compactLand ? 48 : (this.feedbackInfo.explanation ? 68 : 52);
+        const fbH = compactLand ? 44 : (this.feedbackInfo.explanation ? 64 : 50);
         const fbY = areaTop + fbH / 2;
         const fbPanel = uiKit.makePanel(this, w / 2, fbY, fbW, fbH, {
           radius: 18,
@@ -291,12 +298,12 @@
         areaTop += fbH + 10;
       }
 
-      // Adaptive Jars Grid / List
+      // Adaptive Jars Grid / List (kept cleanly above Chef Pip & mixing bowl on the wooden counter)
       const choices = step.displayChoices || [];
       const count = choices.length;
       const maxLen = choices.reduce((m, c) => Math.max(m, String(c || '').length), 0);
       const listMode = maxLen > 40;
-      const areaH = h - areaTop - 16;
+      const areaH = Math.max(54, areaBottom - areaTop);
       const areaW = Math.min(w - padX * 2, 920);
       const startX = w / 2 - areaW / 2;
 

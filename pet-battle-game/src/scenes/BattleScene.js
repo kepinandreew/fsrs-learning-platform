@@ -9,7 +9,7 @@ import { createResponseClock } from '../core/clock.js';
 import { computeQuestionBudgetMs, getHitZone, updatePaceAfterBattle } from '../core/pace.js';
 import { recordAnalyticsEvent, getRecentAnsweredItemIds } from '../core/analytics.js';
 import { selectSmartBattleQuestions } from '../logic/selector.js';
-import { buildWavePlan } from '../logic/waves.js';
+import { buildWavePlan, resolveWaveTransition } from '../logic/waves.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
 import { buildChoiceOrder, resolveDisplayIndexForOriginal, getChoiceGridLayout } from '../logic/deckProfile.js';
 import { createFittedText, openFullTextModal, loadRemoteImageTexture } from '../ui/FitText.js';
@@ -222,12 +222,13 @@ export class BattleScene extends Phaser.Scene {
     if (bgKey === 'bg_hutan_zamrud' && this.biome.idx > 0) bg.setTint(this.biome.skyTint);
     this.bgLayer.add(bg);
 
-    this.petPos = this.isPortrait ? { x: Math.round(w * 0.27), y: Math.round(h * 0.35) } : { x: Math.round(w * 0.21), y: Math.round(h * 0.37) };
-    this.enemyPos = this.isPortrait ? { x: Math.round(w * 0.73), y: Math.round(h * 0.25) } : { x: Math.round(w * 0.77), y: Math.round(h * 0.38) };
+    this.petPos = this.isPortrait ? { x: Math.round(w * 0.27), y: Math.round(h * 0.34) } : { x: Math.round(w * 0.21), y: Math.round(h * 0.30) };
+    this.enemyPos = this.isPortrait ? { x: Math.round(w * 0.73), y: Math.round(h * 0.25) } : { x: Math.round(w * 0.77), y: Math.round(h * 0.31) };
+    this.petMaxSize = this.isPortrait ? 195 : 240;
 
     this.actorLayer.removeAll(true);
-    const petShadow = this.add.ellipse(this.petPos.x, this.petPos.y + (this.isPortrait ? 95 : 118), 190, 38, 0x0f172a, 0.34);
-    const enemyShadow = this.add.ellipse(this.enemyPos.x, this.enemyPos.y + (this.isPortrait ? 95 : 118), 200, 40, 0x0f172a, 0.34);
+    const petShadow = this.add.ellipse(this.petPos.x, this.petPos.y + (this.isPortrait ? 92 : 108), 184, 34, 0x0f172a, 0.34);
+    const enemyShadow = this.add.ellipse(this.enemyPos.x, this.enemyPos.y + (this.isPortrait ? 92 : 108), 192, 36, 0x0f172a, 0.34);
 
     const st = gameStore.state;
     this.petSprite = createPetAvatar(this, {
@@ -238,7 +239,7 @@ export class BattleScene extends Phaser.Scene {
       hatId: st.client.equipped?.hat || 'none',
       auraId: st.client.equipped?.aura || 'aura_none',
       pose: this.currentPetPose,
-      maxSize: this.isPortrait ? 205 : 265,
+      maxSize: this.petMaxSize,
     });
 
     const curWave = this.waves[this.waveIdx] || this.waves[0];
@@ -326,10 +327,11 @@ export class BattleScene extends Phaser.Scene {
       fontFamily: FONTS.display, fontSize: '16px', fontStyle: 'bold', color: '#FFF1F2',
     }).setOrigin(0.5);
 
-    // Mana Bar + Ultimate Button under Pet (shifted down so it never overlaps pet/enemy feet)
+    // Mana Bar + Ultimate Button under Pet (positioned safely below pet feet & shadow across all evolution stages)
     const mana = gameStore.state.client.mana || 0;
     const ultReady = isUltimateReady({ mana, combo: this.ultChargeCombo });
-    const manaY = this.petPos.y + (this.isPortrait ? 132 : 148);
+    const petBottomOffset = Math.round(((this.petMaxSize || (this.isPortrait ? 195 : 240)) / 2) * 1.12);
+    const manaY = this.petPos.y + petBottomOffset + (this.isPortrait ? 44 : 42);
     const ultBtn = createGlossyButton(this, {
       x: this.petPos.x,
       y: manaY,
@@ -391,12 +393,12 @@ export class BattleScene extends Phaser.Scene {
   presentCurrentQuestion() {
     const curWave = this.waves[this.waveIdx];
     if (!curWave || this.qIndex >= this.questions.length) {
-      this.finishBattle(true);
+      this.finishBattle(Boolean(curWave && curWave.hp <= 0));
       return;
     }
 
     // Boss final-question telegraph (§9.8)
-    if (curWave.isBoss && this.qIndex === curWave.startQuestionIdx + curWave.questionCount - 1) {
+    if (curWave.isBoss && this.qIndex === this.questions.length - 1) {
       const popX = Math.min(this.scale.width - 155, this.enemyPos.x);
       spawnDamagePopup(this, popX, this.enemyPos.y - 90, '⚡ SERANGAN PUNCAK!', 'Jawab cepat!', '#FB7185');
     }
@@ -903,41 +905,44 @@ export class BattleScene extends Phaser.Scene {
   }
 
   advanceTurn() {
-    if (this.hearts <= 0) {
-      this.phase = 'SOFT_DEFEAT';
+    const curWave = this.waves[this.waveIdx];
+    this.qIndex += 1;
+
+    // Advance to the next wave ONLY when the current enemy's HP actually reaches 0.
+    const outcome = resolveWaveTransition({
+      hearts: this.hearts,
+      enemyHp: curWave ? curWave.hp : 0,
+      waveIdx: this.waveIdx,
+      totalWaves: this.waves.length,
+      nextQIndex: this.qIndex,
+      totalQuestions: this.questions.length,
+    });
+
+    if (outcome === 'defeat') {
+      this.phase = this.hearts <= 0 ? 'SOFT_DEFEAT' : 'OUT_OF_QUESTIONS';
       this.finishBattle(false);
       return;
     }
 
-    const curWave = this.waves[this.waveIdx];
-    this.qIndex += 1;
-    const waveEndIdx = curWave.startQuestionIdx + curWave.questionCount;
+    if (outcome === 'next_wave') {
+      this.phase = 'WAVE_CLEAR';
+      this.setPetPose('happy');
+      burstParticles(this, this.enemyPos.x, this.enemyPos.y, PALETTE.actionGold, 22, 110);
+      this.tweens.add({
+        targets: this.enemySprite,
+        alpha: 0,
+        scale: this.enemyBaseScale * 0.4,
+        duration: 280,
+        onComplete: () => {
+          if (!this._alive) return;
+          this.waveIdx += 1;
+          this.enterWaveIntro();
+        },
+      });
+      return;
+    }
 
-    // Advance to next wave if enemy HP hit 0 OR wave's allotted questions finished
-    if (curWave.hp <= 0 || this.qIndex >= waveEndIdx) {
-      this.qIndex = Math.max(this.qIndex, waveEndIdx);
-      if (this.waveIdx + 1 < this.waves.length && this.qIndex < this.questions.length) {
-        this.phase = 'WAVE_CLEAR';
-        const defeated = curWave.hp <= 0;
-        this.setPetPose(defeated ? 'happy' : 'idle');
-        if (defeated) {
-          burstParticles(this, this.enemyPos.x, this.enemyPos.y, PALETTE.actionGold, 22, 110);
-        } else {
-          spawnDamagePopup(this, this.enemyPos.x, this.enemyPos.y - 68, '💨 MUNDUR!', 'Lanjut gelombang!', '#FEF08A');
-        }
-        this.tweens.add({
-          targets: this.enemySprite,
-          alpha: 0,
-          scale: this.enemyBaseScale * 0.4,
-          duration: 280,
-          onComplete: () => {
-            if (!this._alive) return;
-            this.waveIdx += 1;
-            this.enterWaveIntro();
-          },
-        });
-        return;
-      }
+    if (outcome === 'victory') {
       this.phase = 'BOSS_DOWN';
       this.finishBattle(true);
       return;

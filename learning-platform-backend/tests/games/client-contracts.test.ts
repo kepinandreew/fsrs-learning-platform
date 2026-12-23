@@ -168,4 +168,27 @@ describe('Code Review Regression Suite (#1 - #7)', () => {
     checkDir('learning-platform-dashboard/src', ['.tsx']);
     checkDir('learning-platform-dashboard/public/games', ['.js', '.css']);
   });
+
+  it('#8 pet-battle.html pins /games/pet-battle-v2/ asset base and references existing non-relative bundle', () => {
+    const html = readRepo('learning-platform-dashboard/public/pet-battle.html');
+    expect(html.charCodeAt(0)).not.toBe(0xfeff);
+    expect(html).toContain("window.PET_BATTLE_ASSET_BASE = '/games/pet-battle-v2/'");
+
+    const scriptMatch = html.match(/src="(\/games\/pet-battle-v2\/assets\/index-[^"]+\.js)"/);
+    expect(scriptMatch, 'pet-battle.html should reference hashed index bundle under /games/pet-battle-v2/assets/').not.toBeNull();
+    const relJs = `learning-platform-dashboard/public${scriptMatch![1]}`;
+    expect(fs.existsSync(path.join(repoRoot, relJs)), `${relJs} must exist`).toBe(true);
+
+    const bundle = readRepo(relJs);
+    expect(bundle).toContain('/games/pet-battle-v2/');
+    expect(bundle).not.toContain('const u="./"');
+  });
+
+  it('#9 OpenAPI docs and Dashboard AppsPage consistently use publishable client_key naming', () => {
+    const openapi = readRepo('learning-platform-backend/src/docs/openapi.ts');
+    const appsPage = readRepo('learning-platform-dashboard/src/pages/AppsPage.tsx');
+    expect(openapi).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
+    expect(openapi).not.toContain('secret_key');
+    expect(appsPage).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
+  });
 });

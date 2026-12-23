@@ -41,3 +41,21 @@ export function buildWavePlan(questionCount, biomeIdx = 0) {
   const totalWaves = waves.length;
   return waves.map((w) => ({ ...w, totalWaves }));
 }
+
+export function resolveWaveTransition({
+  hearts = 0,
+  enemyHp = 0,
+  waveIdx = 0,
+  totalWaves = 1,
+  nextQIndex = 0,
+  totalQuestions = 0,
+} = {}) {
+  if (hearts <= 0) return 'defeat';
+  if (enemyHp <= 0) {
+    if (waveIdx + 1 < totalWaves) {
+      return nextQIndex < totalQuestions ? 'next_wave' : 'defeat';
+    }
+    return 'victory';
+  }
+  return nextQIndex < totalQuestions ? 'continue' : 'defeat';
+}
