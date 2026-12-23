@@ -29,6 +29,7 @@ export function QuestionBankPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<{ kind: 'deck' | 'item'; id: string; label: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   async function loadDecks(appId?: string, includeInactive = showArchived) {
@@ -118,14 +119,20 @@ export function QuestionBankPage() {
     }
   }
 
-  async function handleDeleteDeck() {
+  function handleDeleteDeck() {
     const cur = decks.find((d) => d.id === selectedDeckId);
-    if (!cur || !confirm(`Arsipkan deck "${cur.title}"?`)) return;
+    if (cur) setConfirmTarget({ kind: 'deck', id: cur.id, label: `Arsipkan deck "${cur.title}"?` });
+  }
+
+  async function runConfirmedDelete() {
+    if (!confirmTarget) return;
+    const t = confirmTarget;
+    setConfirmTarget(null);
     try {
-      await decksApi.remove(cur.id);
-      await loadDecks(selectedAppId);
+      if (t.kind === 'deck') { await decksApi.remove(t.id); await loadDecks(selectedAppId); }
+      else { await itemsApi.remove(t.id); await reloadAllItems(selectedDeckId); }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menghapus deck');
+      setError(err instanceof Error ? err.message : 'Gagal menghapus data');
     }
   }
 
@@ -305,11 +312,7 @@ export function QuestionBankPage() {
               setQuickQuizCard(null);
               setEditingItem(it);
             }}
-            onDelete={async (it) => {
-              if (!confirm('Hapus materi ini dari daftar aktif?')) return;
-              await itemsApi.remove(it.id);
-              await reloadAllItems(selectedDeckId);
-            }}
+            onDelete={(it) => setConfirmTarget({ kind: 'item', id: it.id, label: 'Hapus materi ini dari daftar aktif?' })}
             onRestore={async (it) => {
               await itemsApi.update(it.id, { isActive: true });
               await reloadAllItems(selectedDeckId);
@@ -319,6 +322,17 @@ export function QuestionBankPage() {
               setQuickQuizCard(fc);
             }}
           />
+        </div>
+      )}
+      {confirmTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-xl bg-white border border-slate-200 shadow-xl p-5 space-y-4">
+            <p className="text-sm font-semibold text-slate-900">{confirmTarget.label}</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmTarget(null)} className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Batal</button>
+              <button type="button" onClick={runConfirmedDelete} className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Hapus</button>
+            </div>
+          </div>
         </div>
       )}
     </div>

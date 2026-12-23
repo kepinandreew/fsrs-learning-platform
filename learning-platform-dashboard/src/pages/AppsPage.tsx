@@ -116,7 +116,7 @@ export function AppsPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Manajemen Kredensial Aplikasi</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Pendaftaran aplikasi client dan pengelolaan X-API-Key untuk konsumsi layanan REST API.
+            Pendaftaran aplikasi client dan pengelolaan Publishable / Client Key (<code>X-API-Key</code>) khusus endpoint game <code>/api/*</code> (tidak berlaku untuk <code>/api/dashboard/*</code>).
           </p>
         </div>
         <button

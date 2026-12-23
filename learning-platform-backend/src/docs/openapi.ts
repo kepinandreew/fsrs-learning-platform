@@ -20,7 +20,7 @@ export function buildOpenApiSpec(baseUrl: string) {
           type: 'apiKey',
           in: 'header',
           name: 'X-API-Key',
-          description: 'Kunci tenant aplikasi klien (contoh demo: lp_live_demo_pet_battle_sd_2026_secret_key)',
+          description: 'Publishable / Client Key aplikasi (terbatas hanya untuk endpoint klien /api/*, ditolak pada /api/dashboard/*; contoh demo: lp_live_demo_pet_battle_sd_2026_secret_key)',
         },
       },
     },

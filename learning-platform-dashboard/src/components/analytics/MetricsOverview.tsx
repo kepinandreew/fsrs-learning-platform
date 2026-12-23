@@ -57,7 +57,9 @@ export function MetricsOverview({ summary, recentReviews }: MetricsOverviewProps
           <p className="text-2xl font-bold text-slate-900 tabular-nums">{fmtPct(mastery.masteryRatio)}</p>
           <p className="text-[11px] text-slate-500">
             Rasio kartu berstatus stabil (S &ge; {mastery.thresholdDays} hari): {mastery.masteredCards} /{' '}
-            {mastery.totalFlashcards} kartu
+            {mastery.users > 1
+              ? `${mastery.users * mastery.totalFlashcards} progres kartu (${mastery.users} siswa × ${mastery.totalFlashcards} kartu)`
+              : `${mastery.totalFlashcards} kartu`}
           </p>
         </div>
 

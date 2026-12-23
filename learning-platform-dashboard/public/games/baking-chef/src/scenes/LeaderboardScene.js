@@ -45,18 +45,22 @@
       this.layer.removeAll(true);
 
       const padX = Math.max(14, lay.safe.left);
-      const topY = (isLandscape ? 24 : 18) + 34;
+      const topY = (isLandscape ? 48 : 42) + 26;
 
       const backBtn = uiKit.makeIconButton(this, padX + 24, topY, 48, '←', {
         sfx: 'sfx_back',
         onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
       });
       const deckTitle = (st.adaptedDeck && st.adaptedDeck.deck && st.adaptedDeck.deck.title) || 'Topik';
-      const title = this.add.text(padX + 62, topY, `Peringkat • ${deckTitle}`, {
-        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '24px' : '18px', fontStyle: 'bold', color: '#3B1F14',
-        wordWrap: { width: w - padX * 2 - 80 },
-      }).setOrigin(0, 0.5);
-      this.layer.add([backBtn, title]);
+      const maxTitleW = Math.max(140, w - padX * 2 - 80);
+      const title = this.add.text(0, 0, `Peringkat • ${deckTitle}`, {
+        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '21px' : '17px', fontStyle: 'bold', color: '#3B1F14',
+        wordWrap: { width: maxTitleW - 28 },
+      }).setOrigin(0.5);
+      const tPillW = Math.min(maxTitleW, Math.max(160, title.width + 28));
+      const titlePill = uiKit.makePanel(this, padX + 58 + tPillW / 2, topY, tPillW, 44, { radius: 18, pad: 3, fill: 0xfff4e0, rim: 0xe8c59e });
+      titlePill.add(title);
+      this.layer.add([backBtn, titlePill]);
 
       const boxW = Math.min(w - padX * 2, 720);
       const boxH = h - topY - 56;

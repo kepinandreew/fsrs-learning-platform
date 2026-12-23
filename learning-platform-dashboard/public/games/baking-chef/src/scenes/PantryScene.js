@@ -87,7 +87,7 @@
       this.layer.removeAll(true);
 
       const padX = Math.max(14, lay.safe.left);
-      const topY = (isLandscape ? (h < 480 ? 18 : 26) : 24) + 38;
+      const topY = (isLandscape ? (h < 480 ? 28 : 48) : 42) + 26;
 
       const backBtn = uiKit.makeIconButton(this, padX + 24, topY, 48, '←', {
         sfx: 'sfx_back',
@@ -96,18 +96,20 @@
 
       const total = Math.max(1, this.queue.length);
       const curNum = Math.min(total, this.idx + 1);
-      const counterTxt = this.add.text(padX + 62, topY - 10, this.completed ? S.pantryDoneTitle : `Bahan ${curNum} / ${total}`, {
-        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '22px' : '18px', fontStyle: 'bold', color: '#3B1F14',
+      const barW = Math.min(220, w - padX * 2 - 220);
+      const headPillW = Math.max(180, Math.max(130, barW) + 28);
+      const headPill = uiKit.makePanel(this, padX + 58 + headPillW / 2, topY, headPillW, 50, { radius: 18, pad: 3, fill: 0xfff4e0, rim: 0xe8c59e });
+      const counterTxt = this.add.text(padX + 70, topY - 10, this.completed ? S.pantryDoneTitle : `Bahan ${curNum} / ${total}`, {
+        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '20px' : '17px', fontStyle: 'bold', color: '#3B1F14',
       }).setOrigin(0, 0.5);
 
-      const barW = Math.min(220, w - padX * 2 - 200);
-      const progBar = uiKit.makeProgressBar(this, padX + 62, topY + 6, Math.max(90, barW), 14, this.completed ? 1 : this.idx / total, 0x3ddbb2);
+      const progBar = uiKit.makeProgressBar(this, padX + 70, topY + 6, Math.max(90, barW), 14, this.completed ? 1 : this.idx / total, 0x3ddbb2);
 
       const boostPill = uiKit.makePanel(this, w - padX - 66, topY, 132, 42, { radius: 20, pad: 4, fill: 0xe0f2fe });
       boostPill.add(this.add.text(0, 0, `✨ Boost ${st.accountState.flavorBoost}%`, {
         fontFamily: 'Fredoka, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#3B1F14',
       }).setOrigin(0.5));
-      this.layer.add([backBtn, counterTxt, progBar, boostPill]);
+      this.layer.add([backBtn, headPill, counterTxt, progBar, boostPill]);
 
       if (this.queue.length === 0) {
         this.layer.add(this.add.text(w / 2, h / 2, 'Menyiapkan kartu bahan...', {

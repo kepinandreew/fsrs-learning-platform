@@ -15,34 +15,36 @@ export function resolvePetTexture(scene, speciesId = 'fire', stage = 1, pose = '
   return candidates.find((k) => scene.textures.exists(k)) || 'ignimon_lv1_idle';
 }
 
-export function drawHatGraphics(g, hatId, topY = -95) {
+export function drawHatGraphics(g, hatId, topY = -95, hatScale = 1) {
   g.clear();
+  g.setScale(hatScale);
   if (!hatId || hatId === 'none') return;
+  const scaledTopY = topY / hatScale;
   if (hatId === 'wizard') {
     g.fillStyle(0x5b21b6, 1).lineStyle(3, 0x1e1b4b, 1);
-    g.fillEllipse(0, topY + 6, 84, 20).strokeEllipse(0, topY + 6, 84, 20);
-    g.fillTriangle(-32, topY + 4, 0, topY - 56, 32, topY + 4).strokeTriangle(-32, topY + 4, 0, topY - 56, 32, topY + 4);
-    g.fillStyle(0xfacc15, 1).fillRect(-26, topY - 5, 52, 9);
+    g.fillEllipse(0, scaledTopY + 6, 80, 18).strokeEllipse(0, scaledTopY + 6, 80, 18);
+    g.fillTriangle(-29, scaledTopY + 4, 0, scaledTopY - 46, 29, scaledTopY + 4).strokeTriangle(-29, scaledTopY + 4, 0, scaledTopY - 46, 29, scaledTopY + 4);
+    g.fillStyle(0xfacc15, 1).fillRect(-23, scaledTopY - 5, 46, 8);
   } else if (hatId === 'crown') {
     g.fillStyle(0xfacc15, 1).lineStyle(3, 0x78350f, 1);
     g.fillPoints([
-      { x: -30, y: topY + 8 }, { x: -26, y: topY - 26 }, { x: -10, y: topY - 10 },
-      { x: 0, y: topY - 34 }, { x: 10, y: topY - 10 }, { x: 26, y: topY - 26 }, { x: 30, y: topY + 8 },
+      { x: -28, y: scaledTopY + 8 }, { x: -24, y: scaledTopY - 24 }, { x: -9, y: scaledTopY - 10 },
+      { x: 0, y: scaledTopY - 30 }, { x: 9, y: scaledTopY - 10 }, { x: 24, y: scaledTopY - 24 }, { x: 28, y: scaledTopY + 8 },
     ], true).strokePath();
-    g.fillStyle(0xef4444, 1).fillCircle(0, topY - 8, 5);
+    g.fillStyle(0xef4444, 1).fillCircle(0, scaledTopY - 8, 5);
   } else if (hatId === 'shades') {
-    const eyeY = Math.round(topY * 0.14);
+    const eyeY = Math.round(scaledTopY * 0.14);
     g.fillStyle(0x0f172a, 0.95).lineStyle(3, 0x38bdf8, 1);
     g.fillRoundedRect(-44, eyeY - 14, 38, 24, 7).strokeRoundedRect(-44, eyeY - 14, 38, 24, 7);
     g.fillRoundedRect(8, eyeY - 14, 38, 24, 7).strokeRoundedRect(8, eyeY - 14, 38, 24, 7);
     g.lineStyle(4, 0x38bdf8, 1).lineBetween(-6, eyeY - 3, 8, eyeY - 3);
   } else if (hatId === 'halo') {
-    g.lineStyle(6, 0xfde047, 0.95).strokeEllipse(0, topY - 24, 68, 16);
-    g.fillStyle(0xfef08a, 1).fillCircle(-38, topY - 16, 4).fillCircle(38, topY - 16, 4);
+    g.lineStyle(6, 0xfde047, 0.95).strokeEllipse(0, scaledTopY - 20, 64, 15);
+    g.fillStyle(0xfef08a, 1).fillCircle(-35, scaledTopY - 13, 4).fillCircle(35, scaledTopY - 13, 4);
   } else if (hatId === 'pirate') {
     g.fillStyle(0x1e293b, 1).lineStyle(3, 0xfacc15, 1);
-    g.fillRoundedRect(-42, topY - 26, 84, 34, 14).strokeRoundedRect(-42, topY - 26, 84, 34, 14);
-    g.fillStyle(0xfacc15, 1).fillCircle(0, topY - 9, 7);
+    g.fillRoundedRect(-40, scaledTopY - 24, 80, 32, 13).strokeRoundedRect(-40, scaledTopY - 24, 80, 32, 13);
+    g.fillStyle(0xfacc15, 1).fillCircle(0, scaledTopY - 8, 6.5);
   }
 }
 
@@ -75,7 +77,7 @@ export function createPetAvatar(scene, {
     const hasUniqueEvoTex = texKey.includes(`_lv${evo.stage}_`);
     spr.setTexture(texKey);
 
-    const stageBoost = hasUniqueEvoTex ? 1.0 + (evo.stage - 1) * 0.12 : Math.min(1.22, evo.scale);
+    const stageBoost = hasUniqueEvoTex ? 1.0 + (evo.stage - 1) * 0.08 : Math.min(1.16, evo.scale);
     const baseScale = Math.min(maxSize / spr.width, maxSize / spr.height) * stageBoost;
     spr.setScale(baseScale);
 
@@ -93,7 +95,8 @@ export function createPetAvatar(scene, {
     }
 
     const dispH = spr.height * baseScale;
-    drawHatGraphics(hatG, hatId, -Math.round(dispH * 0.44));
+    const hatScale = Math.max(0.58, Math.min(0.95, dispH / 220));
+    drawHatGraphics(hatG, hatId, -Math.round(dispH * 0.39), hatScale);
 
     poseG.clear();
     spr.setAngle(0).clearTint();

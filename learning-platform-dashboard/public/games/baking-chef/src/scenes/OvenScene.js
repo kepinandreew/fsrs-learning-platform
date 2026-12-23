@@ -35,13 +35,13 @@
         stroke: '#FFF4E0', strokeThickness: 5,
       }).setOrigin(0.5);
 
-      const oven = props.makeOven(this, w / 2, h * 0.52, lay.isLandscape ? 1.12 : 0.86);
-      const chef = sprites.makeChef(this, lay.isLandscape ? w * 0.22 : w * 0.22, h * 0.58, {
+      const oven = props.makeOven(this, w / 2, h * 0.62, lay.isLandscape ? 1.12 : 0.86);
+      const chef = sprites.makeChef(this, lay.isLandscape ? w * 0.22 : w * 0.22, h * 0.66, {
         pose: 'think',
         hatId: st.accountState.equippedHat,
         scale: (lay.isLandscape ? 0.85 : 0.56) * aScale,
       });
-      const hourglass = props.makePropSprite(this, lay.isLandscape ? w * 0.78 : w * 0.78, h * 0.56, 'prop_hourglass', lay.isLandscape ? 0.65 : 0.48);
+      const hourglass = props.makePropSprite(this, lay.isLandscape ? w * 0.78 : w * 0.78, h * 0.64, 'prop_hourglass', lay.isLandscape ? 0.65 : 0.48);
 
       audio.playSfx('sfx_oven_close');
       audio.playVoice('voice_oven');

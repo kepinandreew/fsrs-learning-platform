@@ -114,7 +114,7 @@
       // 1. Top HUD
       this.hudLayer.removeAll(true);
       const compactLand = isLandscape && h < 480;
-      const topY = (compactLand ? 16 : isLandscape ? 26 : 24) + 34;
+      const topY = (compactLand ? 24 : isLandscape ? 48 : 42) + 26;
       const backBtn = uiKit.makeIconButton(this, padX + 22, topY, 44, '←', {
         sfx: 'sfx_back',
         onClick: () => {
@@ -125,14 +125,19 @@
 
       const stepTotal = Math.max(1, sess.steps.length);
       const stepCur = Math.min(stepTotal, sess.stepIndex + 1);
-      const stepLabel = this.add.text(padX + 56, topY - 11, i18n.format(i18n.STRINGS.kitchenStepLabel, { cur: stepCur, total: stepTotal }), {
-        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '18px' : '15px', fontStyle: 'bold', color: '#3B1F14',
+      const stepPillW = Math.max(152, stepTotal * 18 + 38);
+      const stepPill = uiKit.makePanel(this, padX + 54 + stepPillW / 2, topY, stepPillW, 48, { radius: 16, fill: 0xfff4e0, rim: 0xe8c59e, pad: 3 });
+      const stepLabel = this.add.text(padX + 66, topY - 10, i18n.format(i18n.STRINGS.kitchenStepLabel, { cur: stepCur, total: stepTotal }), {
+        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '17px' : '15px', fontStyle: 'bold', color: '#3B1F14',
       }).setOrigin(0, 0.5);
 
-      // Step dots
-      const dotsWrap = this.add.container(padX + 56, topY + 12);
+      // Step dots (green = benar, coral = salah, pink = sedang dikerjakan)
+      const dotsWrap = this.add.container(padX + 66, topY + 12);
+      const results = Array.isArray(sess.stepResults) ? sess.stepResults : [];
       for (let i = 0; i < stepTotal; i++) {
-        const col = i < sess.stepIndex ? 0x3ddbb2 : i === sess.stepIndex ? 0xff4f81 : 0xe8c59e;
+        const col = i < sess.stepIndex
+          ? (results[i] === false ? 0xfb7185 : 0x3ddbb2)
+          : i === sess.stepIndex ? 0xff4f81 : 0xe8c59e;
         dotsWrap.add(this.add.circle(i * 18 + 6, 0, 6, col).setStrokeStyle(2, 0x3b1f14, 1));
       }
 
@@ -158,7 +163,7 @@
       }).setOrigin(1, 0.5);
       this.updateElapsedText();
 
-      this.hudLayer.add([backBtn, stepLabel, dotsWrap, boostBtn, this.elapsedTxt]);
+      this.hudLayer.add([backBtn, stepPill, stepLabel, dotsWrap, boostBtn, this.elapsedTxt]);
 
       if (sess.combo >= 2) {
         const comboX = isLandscape ? w * 0.5 : w * 0.5;
@@ -181,7 +186,7 @@
       const step = sess.steps[sess.stepIndex];
       if (!step) return;
 
-      const stageY = compactLand ? h * 0.27 : (isLandscape ? h * 0.30 : h * 0.33);
+      const stageY = compactLand ? h * 0.30 : (isLandscape ? h * 0.37 : h * 0.36);
       const chefPose = this.feedbackInfo
         ? (this.feedbackInfo.isCorrect ? 'happy' : 'oops')
         : (sess.stepIndex % 2 === 0 ? 'mixing_a' : 'mixing_b');
@@ -193,9 +198,9 @@
       });
 
       const bowlX = isLandscape ? w * 0.60 : w * 0.68;
-      const bowlY = stageY + (compactLand ? 14 : isLandscape ? 24 : 26);
+      const bowlY = stageY + (compactLand ? 16 : isLandscape ? 28 : 28);
       const bowl = props.makeMixingBowl(this, bowlX, bowlY, compactLand ? 0.62 : isLandscape ? 0.92 : 0.68, cake.batterHex);
-      bowl.setFill(sess.stepIndex / stepTotal, cake.batterHex);
+      bowl.setFill(sess.correct / stepTotal, cake.batterHex);
       this.bowlRef = bowl;
       this.chefRef = chef;
       this.stageLayer.add([chef, bowl]);
@@ -444,6 +449,8 @@
 
         deckSync.recordLocalAttempt(step.item.id, res.isCorrect);
         sess.total += 1;
+        if (!Array.isArray(sess.stepResults)) sess.stepResults = [];
+        sess.stepResults[sess.stepIndex] = Boolean(res.isCorrect);
 
         if (res.isCorrect) {
           sess.correct += 1;
@@ -452,7 +459,6 @@
 
           const pts = scoring.computeQuizPoints(res.score, sess.combo, sess.boostUsedInStep);
           appStore.state.points += pts;
-          appStore.state.exp += 18;
           sess.sessionScore += pts;
 
           audio.playSfx('sfx_pour');
@@ -531,7 +537,7 @@
             correctDisplayIdx,
           };
           this.layoutAndDraw();
-          this.autoNextTimer = this.time.delayedCall(3400, () => this.proceedNextStep());
+          this.autoNextTimer = this.time.delayedCall(5000, () => this.proceedNextStep());
         }
       } catch (err) {
         slowHint.remove();

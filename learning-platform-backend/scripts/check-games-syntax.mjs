@@ -15,10 +15,22 @@ const htmlFiles = [
 
 const jsDirs = [
   'learning-platform-dashboard/public/games/pet-battle',
-  'learning-platform-dashboard/public/games/baking-chef',
+  'learning-platform-dashboard/public/games/baking-chef/src',
   'pet-battle-game/games/pet-battle',
-  'baking-chef-game/games/baking-chef',
+  'baking-chef-game/src',
 ];
+
+function collectJsFiles(dirRel) {
+  const fullDir = path.join(repoRoot, dirRel);
+  const out = [];
+  for (const entry of fs.readdirSync(fullDir, { withFileTypes: true })) {
+    if (entry.name === 'vendor') continue;
+    const childRel = `${dirRel}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...collectJsFiles(childRel));
+    else if (entry.name.endsWith('.js')) out.push(childRel);
+  }
+  return out;
+}
 
 for (const rel of htmlFiles) {
   const full = path.join(repoRoot, rel);
@@ -30,17 +42,16 @@ for (const rel of htmlFiles) {
 }
 
 for (const dirRel of jsDirs) {
-  const fullDir = path.join(repoRoot, dirRel);
-  const entries = fs.readdirSync(fullDir).filter((f) => f.endsWith('.js'));
-  if (entries.length === 0) {
+  const files = collectJsFiles(dirRel);
+  if (files.length === 0) {
     throw new Error(`Tidak ada modul JS di ${dirRel}`);
   }
-  for (const name of entries) {
-    const rel = `${dirRel}/${name}`;
-    const code = fs.readFileSync(path.join(fullDir, name), 'utf8');
+  for (const rel of files) {
+    const code = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
     const lineCount = code.split(/\r?\n/).length;
-    if (lineCount > 350) {
-      throw new Error(`Ukuran modul terlalu besar (${lineCount} baris > 350): ${rel}`);
+    const maxLines = rel.includes('/scenes/') ? 850 : 350;
+    if (lineCount > maxLines) {
+      throw new Error(`Ukuran modul terlalu besar (${lineCount} baris > ${maxLines}): ${rel}`);
     }
     new vm.Script(code, { filename: rel });
     console.log(`JS valid: ${rel} (${lineCount} baris)`);

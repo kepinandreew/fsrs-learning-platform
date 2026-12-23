@@ -146,7 +146,7 @@
 
           const dueQueue = (dueRes && Array.isArray(dueRes.deckQueue)) ? dueRes.deckQueue : [];
           st.dueQueue = dueQueue;
-          st.dueCount = Number(dueRes && dueRes.counts && dueRes.counts.totalDue) || 0;
+          st.dueCount = root.ChefBC.studySession.buildStudyQueue(dueRes, st.items, api).length;
           const dueIds = dueQueue.map((e) => (e.item ? e.item.id : e.id)).filter(Boolean);
 
           const prevOrders = st.adaptedDeck ? st.adaptedDeck.orders.map((o) => o.orderKey) : null;
@@ -221,11 +221,11 @@
           this.add.text(-leftW / 2 + 14, compactLand ? -9 : -13, titleStr, {
             fontFamily: 'Fredoka, sans-serif', fontSize: compactLand ? '12px' : '15px', fontStyle: 'bold', color: '#3B1F14',
           }).setOrigin(0, 0.5),
-          uiKit.makeProgressBar(this, -leftW / 2 + 14, compactLand ? 3 : 5, leftW - (compactLand ? 28 : 96), compactLand ? 10 : 12, rank.pct / 100, 0x3ddbb2),
+          uiKit.makeProgressBar(this, -leftW / 2 + 14, compactLand ? 3 : 5, leftW - (compactLand ? 28 : 114), compactLand ? 10 : 12, rank.pct / 100, 0x3ddbb2),
         ]);
         if (!compactLand) {
-          rankPill.add(this.add.text(leftW / 2 - 14, 11, expText, {
-            fontFamily: 'Nunito, sans-serif', fontSize: '11px', fontStyle: 'bold', color: '#7A4A35',
+          rankPill.add(this.add.text(leftW / 2 - 16, 11, expText, {
+            fontFamily: 'Nunito, sans-serif', fontSize: '10px', fontStyle: 'bold', color: '#7A4A35',
           }).setOrigin(1, 0.5));
         }
 
@@ -683,7 +683,7 @@
         const title = this.add.text(w / 2 - mw / 2 + 26, top + 28, S.deckModalTitle, {
           fontFamily: 'Fredoka, sans-serif', fontSize: '21px', fontStyle: 'bold', color: '#3B1F14',
         }).setOrigin(0, 0.5);
-        const closeBtn = uiKit.makeIconButton(this, w / 2 + mw / 2 - 34, top + 28, 40, '✕', {
+        const closeBtn = uiKit.makeIconButton(this, w / 2 + mw / 2 - 34, top + 28, 40, '×', {
           onClick: () => this.closeDeckModal(),
         });
 

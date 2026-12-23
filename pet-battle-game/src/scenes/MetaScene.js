@@ -107,13 +107,13 @@ export class MetaScene extends Phaser.Scene {
     const pCard = createToonPanel(this, { x: previewX, y: previewY, w: isPortrait ? Math.min(640, w - 36) : sideW, h: isPortrait ? 195 : 420, radius: 24 });
     const avatar = createPetAvatar(this, {
       x: previewX - (isPortrait ? 130 : 0),
-      y: previewY - (isPortrait ? 8 : 24),
+      y: previewY + (isPortrait ? 12 : 4),
       speciesId: st.client.speciesId,
       exp: st.exp,
       hatId: st.client.equipped?.hat || 'none',
       auraId: st.client.equipped?.aura || 'aura_none',
       pose: 'happy',
-      maxSize: isPortrait ? 160 : 220,
+      maxSize: isPortrait ? 128 : 192,
     });
     const previewDecor = createIslandDecor(
       this,

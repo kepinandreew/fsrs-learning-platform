@@ -19,6 +19,12 @@ function ensureOverlayRoot() {
     root.id = 'pb-dom-overlay';
     document.body.appendChild(root);
   }
+  if (!root._guardBound) {
+    root._guardBound = true;
+    ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evt) => {
+      root.addEventListener(evt, (e) => e.stopPropagation());
+    });
+  }
   return root;
 }
 
@@ -40,14 +46,14 @@ export function openAuthOverlay({ onAuthenticated }) {
       <div class="toon-modal-card">
         <div class="toon-modal-header">
           <h2>🏝️ Masuk ke Pulau Monster</h2>
-          <button type="button" class="toon-close-btn" id="pb-auth-close" aria-label="Tutup">✕</button>
+          <button type="button" class="toon-close-btn" id="pb-auth-close" aria-label="Tutup">&times;</button>
         </div>
         <div class="toon-tabs">
           <button type="button" id="pb-tab-login" class="toon-tab is-active">Masuk</button>
           <button type="button" id="pb-tab-register" class="toon-tab">Daftar Baru</button>
         </div>
         <div id="pb-auth-alert" class="toon-alert is-hidden"></div>
-        <form id="pb-auth-form" class="toon-form">
+        <form id="pb-auth-form" class="toon-form" novalidate>
           <div id="pb-name-row" class="toon-field is-hidden">
             <label id="pb-name-lbl" for="pb-inp-name">Nama Petualang</label>
             <input id="pb-inp-name" type="text" placeholder="Contoh: Budi Santoso" autocomplete="name" />
@@ -119,12 +125,28 @@ export function openAuthOverlay({ onAuthenticated }) {
   document.getElementById('pb-auth-form').onsubmit = async (e) => {
     e.preventDefault();
     setAlert('');
+    const name = document.getElementById('pb-inp-name').value.trim();
+    const email = document.getElementById('pb-inp-email').value.trim().toLowerCase();
+    const password = document.getElementById('pb-inp-pass').value;
+    if ((mode === 'register' || mode === 'reset') && !name) {
+      setAlert('Isi nama lengkap dulu ya!');
+      document.getElementById('pb-inp-name').focus();
+      return;
+    }
+    if (!email || !email.includes('@')) {
+      setAlert('Masukkan alamat email yang valid dulu ya!');
+      document.getElementById('pb-inp-email').focus();
+      return;
+    }
+    if (!password || password.length < 4) {
+      setAlert('Kata sandi minimal 4 karakter ya!');
+      document.getElementById('pb-inp-pass').focus();
+      return;
+    }
+
     const btn = document.getElementById('pb-auth-submit');
     btn.disabled = true;
     try {
-      const name = document.getElementById('pb-inp-name').value.trim();
-      const email = document.getElementById('pb-inp-email').value.trim().toLowerCase();
-      const password = document.getElementById('pb-inp-pass').value;
       const player = mode === 'register'
         ? await PetBattleAPI.registerPlayer({ name, email, password })
         : mode === 'reset'
@@ -157,9 +179,9 @@ function esc(v) {
 
 export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' }) {
   const cfg = PetBattleAPI.getConfig();
-  const allEvents = await listAnalyticsEvents();
   const root = ensureOverlayRoot();
   root.classList.add('is-open');
+  const allEvents = await listAnalyticsEvents();
 
   const uniqueUsers = Array.from(new Set(allEvents.map((e) => e.userId).filter(Boolean)));
   if (gameStore.state.userId && !uniqueUsers.includes(gameStore.state.userId)) {
@@ -177,7 +199,7 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
       <div class="toon-modal-card is-lab">
         <div class="toon-modal-header">
           <h2>⚙️ Pengaturan &amp; FSRS Lab Penguji</h2>
-          <button type="button" class="toon-close-btn" id="pb-cfg-close">✕</button>
+          <button type="button" class="toon-close-btn" id="pb-cfg-close" aria-label="Tutup">&times;</button>
         </div>
         <div class="toon-tabs">
           <button type="button" id="pb-subtab-api" class="toon-tab ${initialTab === 'api' ? 'is-active' : ''}">⚙️ Koneksi API &amp; Opsi</button>
@@ -201,8 +223,11 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
             </div>
           </div>
           <div class="toon-field">
-            <label for="pb-cfg-key">X-API-Key Aplikasi</label>
-            <input id="pb-cfg-key" type="text" value="${esc(cfg.apiKey)}" />
+            <label for="pb-cfg-key">X-API-Key (Publishable Client Key)</label>
+            <div class="toon-pass-wrap">
+              <input id="pb-cfg-key" type="password" value="${esc(cfg.apiKey)}" autocomplete="off" />
+              <button type="button" id="pb-toggle-key" class="toon-eye-btn">👁 Lihat</button>
+            </div>
           </div>
           <div class="toon-field">
             <label for="pb-cfg-lang">Bahasa Suara (TTS) Topik Aktif</label>
@@ -378,6 +403,12 @@ export async function openParentSettingsOverlay({ onSaved, initialTab = 'api' })
   });
   document.getElementById('pb-preset-local').onclick = () => { document.getElementById('pb-cfg-url').value = 'http://localhost:3000'; };
   document.getElementById('pb-preset-cloud').onclick = () => { document.getElementById('pb-cfg-url').value = PetBattleAPI.DEFAULT_CLOUD_URL; };
+  document.getElementById('pb-toggle-key').onclick = (e) => {
+    const inp = document.getElementById('pb-cfg-key');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    e.currentTarget.textContent = show ? '🙈 Sembunyi' : '👁 Lihat';
+  };
   document.getElementById('pb-cfg-close').onclick = () => closeDomOverlay();
 
   document.getElementById('pb-opt-motion').onclick = (e) => {

@@ -30,15 +30,16 @@
       this.layer.removeAll(true);
 
       const padX = Math.max(14, lay.safe.left);
-      const topY = (isLandscape ? 24 : 18) + 34;
+      const topY = (isLandscape ? 48 : 42) + 26;
 
       const backBtn = uiKit.makeIconButton(this, padX + 24, topY, 48, '←', {
         sfx: 'sfx_back',
         onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
       });
-      const title = this.add.text(padX + 62, topY, 'Pengaturan', {
-        fontFamily: 'Fredoka, sans-serif', fontSize: '26px', fontStyle: 'bold', color: '#3B1F14',
-      }).setOrigin(0, 0.5).setInteractive();
+      const titlePill = uiKit.makePanel(this, padX + 58 + 86, topY, 172, 44, { radius: 18, pad: 3, fill: 0xfff4e0, rim: 0xe8c59e });
+      const title = this.add.text(0, 0, 'Pengaturan', {
+        fontFamily: 'Fredoka, sans-serif', fontSize: '22px', fontStyle: 'bold', color: '#3B1F14',
+      }).setOrigin(0.5).setInteractive();
       // Hidden Dev/Teacher API Config: tahan 1.5 detik pada judul "Pengaturan"
       let holdTimer = null;
       title.on('pointerdown', () => {
@@ -46,7 +47,7 @@
           const cfg = api.getConfig();
           const nu = window.prompt('API Base URL:', cfg.baseUrl);
           if (nu === null) return;
-          const nk = window.prompt('X-API-Key:', cfg.apiKey);
+          const nk = window.prompt('X-API-Key (Publishable Client Key):', cfg.apiKey);
           if (nk === null) return;
           api.saveConfig({ baseUrl: nu, apiKey: nk });
           uiKit.showToast(this, 'Konfigurasi API diperbarui!', 0x3ddbb2);
@@ -54,7 +55,8 @@
       });
       title.on('pointerup', () => { if (holdTimer) { holdTimer.remove(); holdTimer = null; } });
       title.on('pointerout', () => { if (holdTimer) { holdTimer.remove(); holdTimer = null; } });
-      this.layer.add([backBtn, title]);
+      titlePill.add(title);
+      this.layer.add([backBtn, titlePill]);
 
       const boxW = Math.min(w - padX * 2, 600);
       const boxH = Math.min(h - topY - 56, 510);

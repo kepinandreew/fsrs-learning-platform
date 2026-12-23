@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { analyticsApi } from '../../api/client';
 import type { FsrsRating, FsrsSimulateResponse, FsrsSimulateStepInput } from '../../api/types';
@@ -20,10 +20,13 @@ export function FsrsSimulatorTab({ appId }: FsrsSimulatorTabProps) {
   ]);
   const [result, setResult] = useState<FsrsSimulateResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const reqIdRef = useRef(0);
 
   useEffect(() => {
+    const reqId = ++reqIdRef.current;
     if (steps.length === 0) {
       setResult(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
@@ -33,9 +36,15 @@ export function FsrsSimulatorTab({ appId }: FsrsSimulatorTabProps) {
         requestRetention: retention,
         steps,
       })
-      .then(setResult)
-      .catch(() => setResult(null))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (reqId === reqIdRef.current) setResult(res);
+      })
+      .catch(() => {
+        if (reqId === reqIdRef.current) setResult(null);
+      })
+      .finally(() => {
+        if (reqId === reqIdRef.current) setLoading(false);
+      });
   }, [appId, retention, steps]);
 
   return (

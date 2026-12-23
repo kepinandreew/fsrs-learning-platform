@@ -125,7 +125,7 @@ export class BattleResultScene extends Phaser.Scene {
     const panel = createToonPanel(this, { x: cx, y: cy, w: cardW, h: cardH, radius: 28 });
     this.root.add(panel);
 
-    const starCount = Math.max(1, Math.min(3, Number(r.stars) || 1));
+    const starCount = Math.max(0, Math.min(3, Number(r.stars) || 0));
     for (let i = 0; i < 3; i++) {
       const sx = cx + (i - 1) * 78;
       const sy = cy - cardH / 2 + 60;
@@ -148,12 +148,12 @@ export class BattleResultScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     const avatar = createPetAvatar(this, {
-      x: cx, y: cy - 52, speciesId: st.client.speciesId, exp: st.exp,
+      x: cx, y: cy - 28, speciesId: st.client.speciesId, exp: st.exp,
       hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
-      pose: won ? 'happy' : 'idle', maxSize: 205,
+      pose: won ? 'happy' : 'idle', maxSize: 175,
     });
-    this.tweens.add({ targets: avatar, y: cy - 64, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    if (won) burstParticles(this, cx, cy - 55, PALETTE.actionGold, 20, 130);
+    this.tweens.add({ targets: avatar, y: cy - 36, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    if (won) burstParticles(this, cx, cy - 32, PALETTE.actionGold, 20, 130);
 
     const statsLine = `Akurasi: ${r.correct || 0}/${r.total || 0} (${accPct}%)  •  +${(r.coinsEarned || 0) + this.chestCoins} 🪙  •  +${r.expEarned || 0} EXP  •  Combo: x${r.bestCombo || 0}`;
     const statsTxt = this.add.text(cx, cy + 72, statsLine, {
@@ -161,14 +161,14 @@ export class BattleResultScene extends Phaser.Scene {
       wordWrap: { width: cardW - 48 }, align: 'center',
     }).setOrigin(0.5);
 
-    const sum = r.selectorSummary || { P: 0, V: 0, F: 0 };
-    const vChecked = Array.isArray(r.spotCheckResults) ? r.spotCheckResults : [];
-    const vProven = vChecked.filter((v) => v.proven).length;
-    const labNote = vChecked.length > 0
-      ? `Penguji Cerdas: P=${sum.P} • V=${sum.V} (${vProven}/${vChecked.length} klaim terbukti) • Pace m=${r.nextPaceM ?? 1.25}`
-      : `Penguji Cerdas: P=${sum.P} • V=${sum.V} • F=${sum.F} • Pace m=${r.nextPaceM ?? 1.25}`;
-    const labTxt = this.add.text(cx, cy + 112, labNote, {
-      fontFamily: FONTS.body, fontSize: '14px', fontStyle: 'bold', color: '#0F766E',
+    const tipText = won && starCount === 3
+      ? '✨ Sempurna! Monstermu bangga sekali!'
+      : won
+        ? '⭐ Keren! Jawab lebih cepat untuk 3 bintang!'
+        : '💡 Jangan menyerah! Latihan di Dojo agar makin jago!';
+    const labTxt = this.add.text(cx, cy + 112, tipText, {
+      fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: '#0F766E',
+      wordWrap: { width: cardW - 48 }, align: 'center',
     }).setOrigin(0.5);
 
     // Interactive Bonus Treasure Chest (§9.9)

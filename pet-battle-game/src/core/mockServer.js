@@ -177,6 +177,7 @@ function writeMockStorage(mapObj) {
 // Structure: { [userId]: { [deckId]: progressRow } }
 const mockMem = {
   progressByUser: readMockStorage(),
+  reviewedByUser: {},
   attempts: [],
 };
 
@@ -331,30 +332,33 @@ export const MockPetBattleServer = {
     return buildItemsForDeck(deckId);
   },
 
-  async fetchDueQueue(_externalUserId, deckId = MOCK_DECK_ID) {
+  async fetchDueQueue(externalUserId, deckId = MOCK_DECK_ID) {
     const now = Date.now();
+    const reviewedSet = mockMem.reviewedByUser[externalUserId] || new Set();
     const cards = getSeedCardsForDeck(deckId);
     const deckQueue = cards.map((c) => {
-      const rank = priorityRankOf(c);
+      const done = reviewedSet.has(c.fcId);
+      const effCard = done ? { ...c, state: 'REVIEW', lastRating: 'GOOD', isDue: false, stability: Math.max(2.8, c.stability || 2.8) } : c;
+      const rank = priorityRankOf(effCard);
       const preview = { AGAIN: '1 mnt', HARD: '5 mnt', GOOD: '2 hari', EASY: '5 hari' };
-      if (c.state === 'NEW') {
-        return { item: { id: c.fcId, type: 'FLASHCARD', front: c.front, back: c.back, imageUrl: c.img || null }, card: null, preview, priorityRank: 3 };
+      if (effCard.state === 'NEW') {
+        return { item: { id: effCard.fcId, type: 'FLASHCARD', front: effCard.front, back: effCard.back, imageUrl: effCard.img || null }, card: null, preview, priorityRank: 3 };
       }
-      const dueDate = new Date(c.isDue ? now - 3600_000 : now + c.stability * 86400_000).toISOString();
+      const dueDate = new Date(effCard.isDue ? now - 3600_000 : now + effCard.stability * 86400_000).toISOString();
       return {
-        item: { id: c.fcId, type: 'FLASHCARD', front: c.front, back: c.back, imageUrl: c.img || null },
+        item: { id: effCard.fcId, type: 'FLASHCARD', front: effCard.front, back: effCard.back, imageUrl: effCard.img || null },
         card: {
-          state: c.state,
-          lastRating: c.lastRating,
+          state: effCard.state,
+          lastRating: effCard.lastRating,
           due: dueDate,
-          isDue: c.isDue,
-          scheduledDays: Math.max(1, Math.round(c.stability)),
-          stability: c.stability,
-          difficulty: c.difficulty,
-          reps: 3,
-          lapses: c.lastRating === 'AGAIN' ? 1 : 0,
+          isDue: effCard.isDue,
+          scheduledDays: Math.max(1, Math.round(effCard.stability)),
+          stability: effCard.stability,
+          difficulty: effCard.difficulty,
+          reps: done ? 4 : 3,
+          lapses: effCard.lastRating === 'AGAIN' ? 1 : 0,
           priorityRank: rank,
-          retrievability: c.isDue ? 0.84 : 0.96,
+          retrievability: effCard.isDue ? 0.84 : 0.96,
         },
         preview,
         priorityRank: rank,
@@ -397,9 +401,13 @@ export const MockPetBattleServer = {
     };
   },
 
-  async submitReview({ itemId, rating, responseTimeMs = 3500 }) {
+  async submitReview({ externalUserId, itemId, rating, responseTimeMs = 3500 }) {
     const scheduledDays = rating === 'EASY' ? 4 : rating === 'GOOD' ? 1 : 0;
     const scheduledMinutes = scheduledDays > 0 ? 0 : rating === 'HARD' ? 5 : 1;
+    if (externalUserId && itemId && rating !== 'AGAIN') {
+      if (!mockMem.reviewedByUser[externalUserId]) mockMem.reviewedByUser[externalUserId] = new Set();
+      mockMem.reviewedByUser[externalUserId].add(itemId);
+    }
     return {
       duplicate: false,
       card: { itemId, state: scheduledDays > 0 ? 'REVIEW' : 'LEARNING', difficulty: 5.0, stability: 2.8, scheduledDays, scheduledMinutes },
@@ -418,6 +426,7 @@ export const MockPetBattleServer = {
     const did = payload.deckId || MOCK_DECK_ID;
     const row = {
       deckId: did,
+      displayName: payload.displayName || uid,
       points: payload.points ?? 0,
       exp: payload.exp ?? 0,
       level: payload.level ?? 1,
@@ -432,18 +441,30 @@ export const MockPetBattleServer = {
   async resetProgress(externalUserId, deckId) {
     if (!deckId) {
       delete mockMem.progressByUser[externalUserId];
-    } else if (mockMem.progressByUser[externalUserId]) {
-      delete mockMem.progressByUser[externalUserId][deckId];
+      delete mockMem.reviewedByUser[externalUserId];
+    } else {
+      if (mockMem.progressByUser[externalUserId]) delete mockMem.progressByUser[externalUserId][deckId];
+      delete mockMem.reviewedByUser[externalUserId];
     }
     writeMockStorage(mockMem.progressByUser);
     return { reset: true };
   },
 
-  async fetchLeaderboard() {
-    return [
+  async fetchLeaderboard(deckId = MOCK_DECK_ID) {
+    const entries = [
       { displayName: 'Alya Putri', points: 420 },
       { displayName: 'Bima Sakti', points: 315 },
       { displayName: 'Citra Kirana', points: 240 },
     ];
+    for (const [uid, decks] of Object.entries(mockMem.progressByUser || {})) {
+      const row = decks?.[deckId];
+      if (!row) continue;
+      entries.push({
+        externalUserId: uid,
+        displayName: row.displayName || uid,
+        points: Number(row.points) || 0,
+      });
+    }
+    return entries.sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
   },
 };

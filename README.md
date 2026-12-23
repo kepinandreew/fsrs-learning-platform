@@ -39,3 +39,18 @@ cd ../learning-platform-dashboard
 npm install
 npm run dev
 ```
+
+## Ringkasan Benchmark & Validasi
+
+Pengukuran penuh terhadap backend produksi (`https://fsrs-learning-platform.vercel.app`, 5 sampel per endpoint setelah warm-up TLS) tersedia di [BENCHMARK_REPORT.md](learning-platform-backend/docs/BENCHMARK_REPORT.md).
+
+| Pengujian | Hasil |
+| :--- | :--- |
+| Throughput mesin FSRS-5 in-memory (10.000 siklus) | `27.74 ms` total (`2.77 µs/op`, `~360.510 ops/detik`) |
+| `GET /health` | Rata-rata `162 ms` (p95 `170.6 ms`) |
+| `GET /api/decks` (`X-API-Key`) | Rata-rata `174.4 ms` (p95 `184.6 ms`) |
+| `GET /api/items?limit=100` (`X-API-Key`) | Rata-rata `173.3 ms` (p95 `180.2 ms`) |
+| `GET /api/items?limit=100` (`If-None-Match` ETag) | `304 Not Modified`, hemat **100% bandwidth** (`29.596 B`) |
+| `GET /api/evaluation/due` (`X-API-Key`) | Rata-rata `189.6 ms` (p95 `214.6 ms`) |
+| `GET /api/dashboard/analytics/summary` (`Bearer JWT`) | Rata-rata `189.2 ms` (p95 `225 ms`) |
+| Isolasi autentikasi `X-API-Key` & `Bearer JWT` | **Lulus 100%** (tanpa/palsu → `401`) |

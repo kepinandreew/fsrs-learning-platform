@@ -43,6 +43,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.hearts = PLAYER_MAX_HEARTS;
     this.combo = 0;
+    this.ultChargeCombo = 0;
     this.bestCombo = 0;
     this.ultimateArmed = false;
     this.sessionCorrect = 0;
@@ -60,6 +61,7 @@ export class BattleScene extends Phaser.Scene {
     this.lastSelectedIdx = -1;
     this.lastCorrectIdx = -1;
     this.topHudWrap = null;
+    this.isPaused = false;
   }
 
   async create() {
@@ -86,6 +88,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.events.once('shutdown', () => {
       this._alive = false;
+      this.isPaused = false;
+      this.time.paused = false;
+      this.tweens.resumeAll();
       document.removeEventListener('visibilitychange', this.onVisChange);
       this.scale.off('resize', this.handleResize, this);
       gameAudio.startBgm('normal', this.biome.idx);
@@ -321,10 +326,10 @@ export class BattleScene extends Phaser.Scene {
       fontFamily: FONTS.display, fontSize: '16px', fontStyle: 'bold', color: '#FFF1F2',
     }).setOrigin(0.5);
 
-    // Mana Bar + Ultimate Button under Pet
+    // Mana Bar + Ultimate Button under Pet (shifted down so it never overlaps pet/enemy feet)
     const mana = gameStore.state.client.mana || 0;
-    const ultReady = isUltimateReady({ mana, combo: this.combo });
-    const manaY = this.petPos.y + (this.isPortrait ? 114 : 126);
+    const ultReady = isUltimateReady({ mana, combo: this.ultChargeCombo });
+    const manaY = this.petPos.y + (this.isPortrait ? 132 : 148);
     const ultBtn = createGlossyButton(this, {
       x: this.petPos.x,
       y: manaY,
@@ -406,6 +411,7 @@ export class BattleScene extends Phaser.Scene {
     const q = this.questions[this.qIndex];
     q._choiceOrder = buildChoiceOrder(q.choices);
     q._imgKey = null;
+    q._clientEventId = PetBattleAPI.makeEventId();
     const m = gameStore.state.client.pace?.m || 1.25;
     this.currentBudgetMs = computeQuestionBudgetMs(q.question, q.choices, m);
     this.responseClock = createResponseClock();
@@ -568,6 +574,7 @@ export class BattleScene extends Phaser.Scene {
         },
       });
       fullBtn.setSize(146, 40);
+      fullBtn.input.hitArea.setTo(0, 0, 146, 40);
       deckWrap.add(fullBtn);
     }
 
@@ -609,7 +616,7 @@ export class BattleScene extends Phaser.Scene {
 
   update() {
     this.ringGraphics.clear();
-    if (this.phase !== 'ANSWERING' || !this.responseClock || !this.enemyPos) return;
+    if (this.isPaused || this.phase !== 'ANSWERING' || !this.responseClock || !this.enemyPos) return;
 
     const elapsed = this.responseClock.elapsedMs();
     const remMs = Math.max(0, this.currentBudgetMs - elapsed);
@@ -635,7 +642,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   async handleTimeout() {
-    if (this.phase !== 'ANSWERING') return;
+    if (this.isPaused || this.phase !== 'ANSWERING') return;
     this.phase = 'RESOLVE_TIMEOUT';
     const finalMs = this.responseClock.stop();
     const snap = this.responseClock.snapshot();
@@ -644,6 +651,7 @@ export class BattleScene extends Phaser.Scene {
     // Locked Rule §2 #11 & §4 Rule 3: Timeout is NEVER sent to /api/evaluation/quiz!
     const q = this.questions[this.qIndex];
     this.combo = 0;
+    this.ultChargeCombo = 0;
     this.ultimateArmed = false;
     this.hearts = Math.max(0, this.hearts - 1);
     this.paceOutcomes.push({ correct: false, timeout: true, responseRatio: 1.0 });
@@ -683,8 +691,8 @@ export class BattleScene extends Phaser.Scene {
   async handleAnswer(dispIndex) {
     if (this.phase !== 'ANSWERING') return;
     this.phase = 'RESOLVING';
-    const responseTimeMs = this.responseClock.stop();
-    const snap = this.responseClock.snapshot();
+    this.responseClock.pause('network');
+    const responseTimeMs = this.responseClock.elapsedMs();
     this.choiceButtons.forEach((b) => b.setDisabled(true));
 
     const q = this.questions[this.qIndex];
@@ -692,6 +700,7 @@ export class BattleScene extends Phaser.Scene {
     const origIndex = order[dispIndex]?.origIdx ?? dispIndex;
     const remMs = Math.max(0, this.currentBudgetMs - responseTimeMs);
     const { zone } = getHitZone(remMs, this.currentBudgetMs);
+    const clientEventId = q._clientEventId || (q._clientEventId = PetBattleAPI.makeEventId());
 
     try {
       // Single idempotent submission to backend /quiz (§4 Rule 3) using ORIGINAL choice index!
@@ -702,7 +711,10 @@ export class BattleScene extends Phaser.Scene {
         selectedIndex: origIndex,
         responseTimeMs,
         sessionId: this.sessionId,
+        clientEventId,
       });
+      this.responseClock.stop();
+      const snap = this.responseClock.snapshot();
 
       this.sessionAnswered += 1;
       this.lastSelectedIdx = origIndex;
@@ -730,7 +742,7 @@ export class BattleScene extends Phaser.Scene {
       // Network error: re-open answering gracefully without double-counting
       this.phase = 'ANSWERING';
       this.choiceButtons.forEach((b) => b.setDisabled(false));
-      this.responseClock.start();
+      this.responseClock.resume('network');
       this.feedbackText = err.message || 'Jaringan terputus, silakan ketuk jawaban sekali lagi.';
       this.renderQuestionDeck(false);
     }
@@ -739,14 +751,16 @@ export class BattleScene extends Phaser.Scene {
   async resolveCorrectHit(q, res, zone, responseTimeMs, snap) {
     const st = gameStore.state;
     const evo = getEvolutionInfo(st.exp, st.client.speciesId);
-    const canUlt = isUltimateReady({ mana: st.client.mana, combo: this.combo });
+    const canUlt = isUltimateReady({ mana: st.client.mana, combo: this.ultChargeCombo });
     const fireUlt = Boolean(this.ultimateArmed && canUlt);
 
     const nextMana = fireUlt ? 0 : Math.min(100, (st.client.mana || 0) + MANA_PER_CORRECT);
     if (fireUlt) {
       this.ultimateArmed = false;
+      this.ultChargeCombo = 0;
       gameAudio.playUltimate();
     } else {
+      this.ultChargeCombo += 1;
       gameAudio.playAttack(zone === 'CRITICAL');
     }
 
@@ -818,7 +832,7 @@ export class BattleScene extends Phaser.Scene {
         }
 
         this.renderTopHud();
-        this.time.delayedCall(420, () => {
+        this.time.delayedCall(750, () => {
           if (!this._alive) return;
           this.setPetPose(curWave.hp <= 0 ? 'happy' : 'idle');
           this.advanceTurn();
@@ -830,6 +844,7 @@ export class BattleScene extends Phaser.Scene {
   async resolveWrongHit(q, res, zone, responseTimeMs, snap) {
     const st = gameStore.state;
     this.combo = 0;
+    this.ultChargeCombo = 0;
     this.ultimateArmed = false;
     this.hearts = Math.max(0, this.hearts - 1);
     gameAudio.startBgm('normal', this.biome.idx);
@@ -878,7 +893,7 @@ export class BattleScene extends Phaser.Scene {
         burstParticles(this, this.petPos.x, this.petPos.y, PALETTE.softCoral, 12, 75);
         spawnDamagePopup(this, this.petPos.x, this.petPos.y - 60, '-1 ❤', 'Pusing!', '#FB7185');
         this.tweens.add({ targets: this.petSprite, x: this.petPos.x - 14, duration: 55, yoyo: true, repeat: 2 });
-        this.time.delayedCall(560, () => {
+        this.time.delayedCall(1800, () => {
           if (!this._alive) return;
           if (this.hearts > 0) this.setPetPose('idle');
           onDone();
@@ -903,8 +918,13 @@ export class BattleScene extends Phaser.Scene {
       this.qIndex = Math.max(this.qIndex, waveEndIdx);
       if (this.waveIdx + 1 < this.waves.length && this.qIndex < this.questions.length) {
         this.phase = 'WAVE_CLEAR';
-        this.setPetPose('happy');
-        burstParticles(this, this.enemyPos.x, this.enemyPos.y, PALETTE.actionGold, 22, 110);
+        const defeated = curWave.hp <= 0;
+        this.setPetPose(defeated ? 'happy' : 'idle');
+        if (defeated) {
+          burstParticles(this, this.enemyPos.x, this.enemyPos.y, PALETTE.actionGold, 22, 110);
+        } else {
+          spawnDamagePopup(this, this.enemyPos.x, this.enemyPos.y - 68, '💨 MUNDUR!', 'Lanjut gelombang!', '#FEF08A');
+        }
         this.tweens.add({
           targets: this.enemySprite,
           alpha: 0,
@@ -928,7 +948,10 @@ export class BattleScene extends Phaser.Scene {
 
   openPauseModal() {
     if (this.modalLayer.list.length > 0) return;
+    this.isPaused = true;
     this.responseClock?.pause('pause');
+    this.time.paused = true;
+    this.tweens.pauseAll();
     const { width, height } = this.scale;
     const shade = this.add.rectangle(width / 2, height / 2, width, height, 0x0f172a, 0.7).setInteractive();
     const card = createToonPanel(this, { x: width / 2, y: height / 2, w: Math.min(430, width - 40), h: 270 });
@@ -936,17 +959,25 @@ export class BattleScene extends Phaser.Scene {
       fontFamily: FONTS.display, fontSize: '26px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
 
+    const resume = () => {
+      this.modalLayer.removeAll(true);
+      this.isPaused = false;
+      this.time.paused = false;
+      this.tweens.resumeAll();
+      this.responseClock?.resume('pause');
+    };
     const resumeBtn = createGlossyButton(this, {
       x: width / 2, y: height / 2 - 8, w: 300, h: 68, color: 'green', label: '▶ Lanjut Bertarung',
-      onClick: () => {
-        this.modalLayer.removeAll(true);
-        this.responseClock?.resume('pause');
-      },
+      onClick: resume,
     });
     const quitBtn = createGlossyButton(this, {
       x: width / 2, y: height / 2 + 76, w: 300, h: 66, color: 'red', label: '🏝️ Kembali ke Pulau',
       onClick: () => {
         this.modalLayer.removeAll(true);
+        this.isPaused = false;
+        this.time.paused = false;
+        this.tweens.resumeAll();
+        gameStore.persistProgress();
         this.scene.start('LauncherScene');
       },
     });
@@ -993,7 +1024,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.scene.start('BattleResultScene', {
       won,
-      stars: won ? stars : 1,
+      stars,
       biomeIdx: this.biomeIdx,
       biomeName: this.biome.name,
       correct: this.sessionCorrect,

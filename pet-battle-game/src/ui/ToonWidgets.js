@@ -111,13 +111,24 @@ export function createGlossyButton(scene, {
   container._tapping = false;
   if (container.isDisabled) container.setAlpha(0.78);
 
-  container.setInteractive({ useHandCursor: true });
-  container.on('pointerdown', () => {
+  // Explicit centered hitArea aligned with Container displayOrigin (w/2, safeH/2)
+  container.setInteractive({
+    hitArea: new Phaser.Geom.Rectangle(0, 0, w, safeH),
+    hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+    useHandCursor: true,
+  });
+  container.on('pointerdown', (_ptr, _lx, _ly, ev) => {
+    ev?.stopPropagation?.();
     if (container.isDisabled || container._tapping) return;
     container._tapping = true;
     gameAudio.playClick();
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try { navigator.vibrate(10); } catch {}
+    }
+    if (scene?.time?.paused || scene?.isPaused) {
+      container._tapping = false;
+      if (scene?._alive !== false && !container.isDisabled && onClick) onClick();
+      return;
     }
     scene.tweens.add({
       targets: container,
@@ -206,35 +217,71 @@ export function openParentGate(scene, onSuccess) {
   const a = 3 + Math.floor(Math.random() * 6);
   const b = 4 + Math.floor(Math.random() * 5);
   const ans = a * b;
-  const distractors = [ans + a, ans - 2, ans + 5];
-  const opts = [ans, ...distractors].sort(() => Math.random() - 0.5);
+  const optSet = new Set([ans]);
+  for (const c of [ans + a, ans - 2, ans + 5, ans - b, ans + 3, ans + 7, ans - 4]) {
+    if (optSet.size >= 4) break;
+    if (c > 0) optSet.add(c);
+  }
+  const opts = Array.from(optSet).sort(() => Math.random() - 0.5);
 
   const modal = scene.add.container(0, 0).setDepth(200);
   const shade = scene.add.rectangle(width / 2, height / 2, width, height, 0x0f172a, 0.72).setInteractive();
-  const card = createToonPanel(scene, { x: width / 2, y: height / 2, w: Math.min(480, width - 40), h: 310 });
+  const cardW = Math.min(480, width - 40);
+  const cardH = 408;
+  const card = createToonPanel(scene, { x: width / 2, y: height / 2, w: cardW, h: cardH });
 
-  const title = scene.add.text(width / 2, height / 2 - 108, '🔒 Gerbang Orang Tua / Penguji', {
+  const title = scene.add.text(width / 2 - 22, height / 2 - 152, '🔒 Gerbang Orang Tua / Penguji', {
     fontFamily: FONTS.display,
-    fontSize: '23px',
+    fontSize: cardW < 420 ? '18px' : '21px',
     fontStyle: 'bold',
     color: PALETTE.css.toonBrown,
   }).setOrigin(0.5);
 
-  const desc = scene.add.text(width / 2, height / 2 - 66, `Jawab soal perkalian ini untuk membuka Pengaturan:\nBerapa hasil  ${a} × ${b} ?`, {
+  const closeBtn = createGlossyButton(scene, {
+    x: width / 2 + cardW / 2 - 42,
+    y: height / 2 - cardH / 2 + 42,
+    w: 64,
+    h: 64,
+    color: 'red',
+    label: '×',
+    fontSize: 28,
+    onClick: () => modal.destroy(),
+  });
+
+  const desc = scene.add.text(width / 2, height / 2 - 96, `Jawab soal perkalian ini untuk membuka Pengaturan:\nBerapa hasil  ${a} × ${b} ?`, {
     fontFamily: FONTS.body,
     fontSize: '17px',
     fontStyle: 'bold',
     color: '#334155',
+    wordWrap: { width: cardW - 44 },
     align: 'center',
   }).setOrigin(0.5);
 
-  modal.add([shade, card, title, desc]);
+  const errTxt = scene.add.text(width / 2, height / 2 - 48, '', {
+    fontFamily: FONTS.body,
+    fontSize: '14px',
+    fontStyle: 'bold',
+    color: '#BE123C',
+  }).setOrigin(0.5);
+
+  const cancelBtn = createGlossyButton(scene, {
+    x: width / 2,
+    y: height / 2 + cardH / 2 - 46,
+    w: 190,
+    h: 64,
+    color: 'grey',
+    label: 'Batal',
+    fontSize: 18,
+    onClick: () => modal.destroy(),
+  });
+
+  modal.add([shade, card, title, closeBtn, desc, errTxt, cancelBtn]);
 
   opts.forEach((val, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const bx = width / 2 + (col === 0 ? -105 : 105);
-    const by = height / 2 + 8 + row * 74;
+    const by = height / 2 - 2 + row * 74;
     const btn = createGlossyButton(scene, {
       x: bx,
       y: by,
@@ -249,13 +296,17 @@ export function openParentGate(scene, onSuccess) {
           if (onSuccess) onSuccess();
         } else {
           gameAudio.playSoftHurt();
-          modal.destroy();
+          errTxt.setText('❌ Belum tepat, coba lagi!');
+          scene.tweens.add({ targets: card, x: width / 2 + 8, duration: 45, yoyo: true, repeat: 2 });
         }
       },
     });
     modal.add(btn);
   });
 
-  shade.on('pointerdown', () => modal.destroy());
+  shade.on('pointerdown', (_ptr, _lx, _ly, ev) => {
+    ev?.stopPropagation?.();
+    modal.destroy();
+  });
   return modal;
 }

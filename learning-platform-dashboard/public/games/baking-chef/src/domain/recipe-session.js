@@ -14,6 +14,7 @@
       maxCombo: 0,
       sessionScore: 0,
       missedItems: [],
+      stepResults: [],
       boostUsedInStep: false,
       busy: false,
       startMs: Date.now(),
@@ -62,14 +63,15 @@
     const rank = scoring.getRankForExp(storeState.exp);
     storeState.level = rank.level;
 
-    // Update deck stars & baked counts (Menu Spesial tidak menyimpan bintang per pesanan, tapi tetap dihitung ke progres Dodo Bebek)
-    const isNewCakeInAlbum = !storeState.accountState.album.cakes.includes(order.cakeId);
-    if (!order.isSpecial) {
+    const isRetry = Boolean(order && order.isRetry);
+    // Update deck stars & baked counts (Menu Spesial & retry-missed tidak menyimpan bintang/hitungan masak)
+    const isNewCakeInAlbum = !isRetry && !storeState.accountState.album.cakes.includes(order.cakeId);
+    if (!order.isSpecial && !isRetry) {
       const prevStars = storeState.deckState.recipeStars[order.orderKey] || 0;
       storeState.deckState.recipeStars[order.orderKey] = Math.max(prevStars, summary.stars);
       storeState.deckState.bakedCounts[order.orderKey] = (storeState.deckState.bakedCounts[order.orderKey] || 0) + 1;
       storeState.deckState.lastOrder = order.orderKey;
-    } else {
+    } else if (!isRetry) {
       storeState.deckState.bakedCounts.__special__ = (storeState.deckState.bakedCounts.__special__ || 0) + 1;
     }
 
@@ -96,9 +98,12 @@
     storeState.accountState.streak = streakRes.streak;
     if (streakRes.bonusCoins > 0) storeState.accountState.coins += streakRes.bonusCoins;
 
-    // Daily missions
-    let m = missions.applyMissionEvent(storeState.accountState.missions, 'bakeOrders', 1, today);
-    if (summary.stars >= 3) m = missions.applyMissionEvent(m, 'threeStars', 1, today);
+    // Daily missions (retry-missed tidak dihitung sebagai masak kue baru atau 3 bintang resep utama)
+    let m = storeState.accountState.missions;
+    if (!isRetry) {
+      m = missions.applyMissionEvent(m, 'bakeOrders', 1, today);
+      if (summary.stars >= 3) m = missions.applyMissionEvent(m, 'threeStars', 1, today);
+    }
     if (session.maxCombo >= 3) m = missions.applyMissionEvent(m, 'maxCombo3', 1, today);
     if (session.correct > 0) m = missions.applyMissionEvent(m, 'correctQuiz', session.correct, today);
     storeState.accountState.missions = m;

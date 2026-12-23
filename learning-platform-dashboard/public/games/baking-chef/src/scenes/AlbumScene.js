@@ -33,22 +33,26 @@
       this.layer.removeAll(true);
 
       const padX = Math.max(14, lay.safe.left);
-      const topY = (isLandscape ? 24 : 18) + 34;
+      const topY = (isLandscape ? 48 : 42) + 26;
 
       const backBtn = uiKit.makeIconButton(this, padX + 24, topY, 48, '←', {
         sfx: 'sfx_back',
         onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
       });
       const coinW = isLandscape ? 108 : 96;
-      const titleMaxW = Math.max(120, w - padX * 2 - 62 - coinW - 12);
-      const title = this.add.text(padX + 58, topY, isLandscape ? 'Album & Misi Harian' : 'Album & Misi', {
-        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '26px' : '19px', fontStyle: 'bold', color: '#3B1F14',
-        wordWrap: { width: titleMaxW },
-      }).setOrigin(0, 0.5);
+      const titleMaxW = Math.max(120, w - padX * 2 - 80 - coinW - 16);
+      const titleStr = isLandscape ? 'Album & Misi Harian' : 'Album & Misi';
+      const title = this.add.text(0, 0, titleStr, {
+        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '22px' : '18px', fontStyle: 'bold', color: '#3B1F14',
+        wordWrap: { width: titleMaxW - 24 },
+      }).setOrigin(0.5);
+      const titlePillW = Math.min(titleMaxW, Math.max(140, title.width + 28));
+      const titlePill = uiKit.makePanel(this, padX + 58 + titlePillW / 2, topY, titlePillW, 44, { radius: 18, pad: 3, fill: 0xfff4e0, rim: 0xe8c59e });
+      titlePill.add(title);
       const coinChip = props.makeIconValueChip(this, w - padX - coinW / 2, topY, coinW, 42, 'ico_coin', acct.coins, {
         radius: 20, fontSize: isLandscape ? '17px' : '15px', iconSize: 22,
       });
-      this.layer.add([backBtn, title, coinChip]);
+      this.layer.add([backBtn, titlePill, coinChip]);
 
       // Tabs
       const tabY = topY + 58;
@@ -170,13 +174,13 @@
           const panel = uiKit.makePanel(this, cx, cy, cardW, cardH, {
             radius: 22, fill: unlocked ? 0xffffff : 0xf1ece4, rim: unlocked ? cust.colorHex : 0xd0c4b8, pad: 5,
           });
-          const spr = sprites.makeCustomer(this, 0, -20, cid, unlocked ? 'happy' : 'wait', (isLandscape ? 0.56 : 0.44) * aScale);
+          const spr = sprites.makeCustomer(this, 0, -28, cid, unlocked ? 'happy' : 'wait', (isLandscape ? 0.52 : 0.42) * aScale);
           if (!unlocked) spr.bodyImg.setTint(0x6b5b52).setAlpha(0.35);
           panel.add(spr);
-          panel.add(this.add.text(0, cardH / 2 - 36, cust.name, {
+          panel.add(this.add.text(0, cardH / 2 - 44, cust.name, {
             fontFamily: 'Fredoka, sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#3B1F14',
           }).setOrigin(0.5));
-          panel.add(this.add.text(0, cardH / 2 - 16, unlocked ? '✓ Terbuka' : cust.unlockText, {
+          panel.add(this.add.text(0, cardH / 2 - 22, unlocked ? '✓ Terbuka' : cust.unlockText, {
             fontFamily: 'Nunito, sans-serif', fontSize: '11px', fontStyle: 'bold', color: unlocked ? '#1FA583' : '#7A4A35',
             align: 'center', wordWrap: { width: cardW - 18 },
           }).setOrigin(0.5));

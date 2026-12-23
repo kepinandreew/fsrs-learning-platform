@@ -3,8 +3,10 @@ import { PetBattleAPI } from './api.js';
 import { createDefaultClientState, migrateClientState, serializeSafeClientState } from './save.js';
 import { getEvolutionInfo } from '../logic/evolution.js';
 import { computeDeckProfile, resolveDeckLanguages } from '../logic/deckProfile.js';
+import { buildStudyQueue } from '../logic/study.js';
 
 const SESSION_KEY = 'pb_player_session_v1';
+const LAST_BIOME_KEY = 'pb_last_biome_idx_v1';
 
 function readStoredSession() {
   if (typeof localStorage === 'undefined') return null;
@@ -12,6 +14,16 @@ function readStoredSession() {
     return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
   } catch {
     return null;
+  }
+}
+
+function readLastBiomeIdx() {
+  if (typeof localStorage === 'undefined') return 0;
+  try {
+    const n = Number(localStorage.getItem(LAST_BIOME_KEY));
+    return Number.isInteger(n) && n >= 0 && n <= 5 ? n : 0;
+  } catch {
+    return 0;
   }
 }
 
@@ -37,7 +49,7 @@ class GameStore {
       leaderboard: [],
       points: 0,
       exp: 0,
-      selectedBiomeIdx: 0,
+      selectedBiomeIdx: readLastBiomeIdx(),
       lastBattleResult: null,
       client: createDefaultClientState(initialSpecies),
     };
@@ -54,6 +66,9 @@ class GameStore {
 
   patch(partial) {
     this.state = { ...this.state, ...partial };
+    if (partial.selectedBiomeIdx !== undefined && typeof localStorage !== 'undefined') {
+      try { localStorage.setItem(LAST_BIOME_KEY, String(Math.max(0, Math.min(5, Number(partial.selectedBiomeIdx) || 0)))); } catch {}
+    }
     this.emit();
   }
 
@@ -145,7 +160,7 @@ class GameStore {
       items,
       overrides: PetBattleAPI.getDeckLangOverrides(),
     });
-    const dueCount = Number(dueData?.counts?.totalDue) || 0;
+    const dueCount = buildStudyQueue(dueData, items, 8).length;
 
     this.patch({
       items,

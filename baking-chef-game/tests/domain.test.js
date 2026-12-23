@@ -379,7 +379,7 @@ test('Live backend MC items without correctIndex/explanation/createdAt are accep
   assert.ok(res.orders.length >= 2);
 });
 
-test('Kitchen session initializes missedItems for retry-missed flow', () => {
+test('Kitchen session initializes missedItems and stepResults', () => {
   const order = {
     orderKey: 'ord_retry',
     title: 'Uji Ulang',
@@ -392,4 +392,35 @@ test('Kitchen session initializes missedItems for retry-missed flow', () => {
   const sess = recipeSession.createSession(order, [], {}, orderBuilder);
   assert.ok(Array.isArray(sess.missedItems));
   assert.equal(sess.missedItems.length, 0);
+  assert.deepEqual(sess.stepResults, []);
+});
+
+test('retry-missed session does not complete bakeOrders or threeStars daily missions', () => {
+  const today = missions.getLocalDayKey();
+  const st = {
+    points: 0,
+    exp: 0,
+    level: 1,
+    accountState: progress.normalizeAccountState({}, today),
+    deckState: progress.normalizeDeckState({}),
+  };
+  const retryOrder = {
+    orderKey: 'ord_retry_1',
+    title: 'Latihan Ulang (1 Soal)',
+    cakeId: 'cupcake',
+    customerId: 'bear',
+    baseCoinReward: 25,
+    isSpecial: true,
+    isRetry: true,
+  };
+  recipeSession.finalizeKitchenSession(
+    st,
+    { order: retryOrder, correct: 1, total: 1, maxCombo: 1 },
+    { scoring, missions, customers, progress },
+  );
+  const bake = st.accountState.missions.list.find((m) => m.id === 'bakeOrders');
+  const star3 = st.accountState.missions.list.find((m) => m.id === 'threeStars');
+  if (bake) assert.equal(bake.p, 0);
+  if (star3) assert.equal(star3.p, 0);
+  assert.equal(st.deckState.bakedCounts.__special__ || 0, 0);
 });

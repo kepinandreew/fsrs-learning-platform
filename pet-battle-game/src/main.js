@@ -57,21 +57,34 @@ const game = new Phaser.Game({
 });
 
 let resizeTimer = null;
+function syncGameSize() {
+  const next = getLogicalResolution();
+  if (game.scale.width !== next.width || game.scale.height !== next.height) {
+    game.scale.setGameSize(next.width, next.height);
+  }
+  game.scale.refresh();
+  game.scale.updateBounds();
+}
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    const next = getLogicalResolution();
-    if (game.scale.width !== next.width || game.scale.height !== next.height) {
-      game.scale.setGameSize(next.width, next.height);
-    }
-    game.scale.refresh();
-  }, 60);
+  resizeTimer = setTimeout(syncGameSize, 60);
 });
+window.addEventListener('orientationchange', () => setTimeout(syncGameSize, 120));
 
 // Expose store/game reference for Playwright automated testing & FSRS debugging
 window.__PET_BATTLE_GAME__ = game;
 
 game.events.once('ready', () => {
+  game.scale.updateBounds();
+  // Keep pointer coordinates accurate even after scroll, zoom, font load, or iframe layout shifts.
+  game.canvas?.addEventListener('pointerdown', () => game.scale.updateBounds(), true);
+  if (typeof ResizeObserver !== 'undefined') {
+    const rootEl = document.getElementById('game-root');
+    if (rootEl) new ResizeObserver(() => game.scale.refresh()).observe(rootEl);
+  }
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => game.scale.updateBounds()).catch(() => {});
+  }
   game.canvas?.addEventListener('webglcontextlost', (ev) => {
     ev.preventDefault();
     const root = document.getElementById('game-root');

@@ -76,7 +76,7 @@ export class DojoScene extends Phaser.Scene {
       const cur = gameStore.state;
       const dueData = await PetBattleAPI.fetchDueQueue(cur.userId, cur.selectedDeckId);
       if (!this._alive) return;
-      gameStore.patch({ dueData, dueCount: Number(dueData?.counts?.totalDue) || 0 });
+      gameStore.patch({ dueData, dueCount: buildStudyQueue(dueData, cur.items, 8).length });
       this.queue = buildStudyQueue(dueData, cur.items, 8);
     } catch (err) {
       if (this._alive) this.renderNotice(err.message || 'Gagal memuat jadwal Flashcard FSRS.');
@@ -208,16 +208,16 @@ export class DojoScene extends Phaser.Scene {
     const cardY = isPortrait ? 520 : h * 0.42;
 
     const petX = isPortrait ? w / 2 : Math.round((24 + cardW + w) / 2);
-    const petY = isPortrait ? 205 : h * 0.44;
+    const petY = isPortrait ? 222 : h * 0.44;
     this.petSpr = createPetAvatar(this, {
       x: petX, y: petY, speciesId: st.client.speciesId, exp: st.exp,
       hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
-      pose: 'idle', maxSize: isPortrait ? 175 : 230,
+      pose: 'idle', maxSize: isPortrait ? 146 : 215,
     });
-    this.tweens.add({ targets: this.petSpr, y: petY - 8, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: this.petSpr, y: petY - 7, duration: 950, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const sideW = Math.min(340, w - cardW - 52);
-    const statusBubble = createToonPanel(this, { x: petX, y: petY + (isPortrait ? 102 : 152), w: isPortrait ? Math.min(620, w - 40) : sideW, h: 66, radius: 18 });
+    const statusBubble = createToonPanel(this, { x: petX, y: petY + (isPortrait ? 96 : 152), w: isPortrait ? Math.min(620, w - 40) : sideW, h: 66, radius: 18 });
     this.statusTxt = this.add.text(petX, statusBubble.y, this.statusLine, {
       fontFamily: FONTS.body, fontSize: '15px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
       wordWrap: { width: isPortrait ? w - 72 : Math.max(200, sideW - 32) }, align: 'center',
@@ -316,6 +316,7 @@ export class DojoScene extends Phaser.Scene {
         },
       });
       fullBtn.setSize(132, 42);
+      fullBtn.input.hitArea.setTo(0, 0, 132, 42);
       this.cardGroup.add(fullBtn);
     }
 
@@ -436,7 +437,10 @@ export class DojoScene extends Phaser.Scene {
       this.sessionMana += manaGain;
       this.reviewedCount += 1;
 
-      gameStore.patch({ points: st.points + coinsGain, exp: st.exp + expGain });
+      const nextDueCount = rating !== 'AGAIN'
+        ? Math.max(0, (st.dueCount || 0) - 1)
+        : (st.dueCount || 0);
+      gameStore.patch({ points: st.points + coinsGain, exp: st.exp + expGain, dueCount: nextDueCount });
       gameStore.patchClient({
         coins: (st.client.coins || 0) + coinsGain + qUpd.rewardCoins,
         mana: nextMana,

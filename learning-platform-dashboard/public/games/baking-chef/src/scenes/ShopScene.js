@@ -35,20 +35,22 @@
       this.layer.removeAll(true);
 
       const padX = Math.max(14, lay.safe.left);
-      const topY = (isLandscape ? 24 : 18) + 34;
+      const topY = (isLandscape ? 48 : 42) + 26;
 
       const backBtn = uiKit.makeIconButton(this, padX + 24, topY, 48, '←', {
         sfx: 'sfx_back',
         onClick: () => sceneFlow.transitionTo(this, 'HubScene'),
       });
-      const title = this.add.text(padX + 62, topY, 'Toko Dandanan', {
-        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '26px' : '22px', fontStyle: 'bold', color: '#3B1F14',
-      }).setOrigin(0, 0.5);
+      const titlePill = uiKit.makePanel(this, padX + 58 + 104, topY, 208, 44, { radius: 18, pad: 3, fill: 0xfff4e0, rim: 0xe8c59e });
+      const title = this.add.text(0, 0, 'Toko Dandanan', {
+        fontFamily: 'Fredoka, sans-serif', fontSize: isLandscape ? '22px' : '19px', fontStyle: 'bold', color: '#3B1F14',
+      }).setOrigin(0.5);
+      titlePill.add(title);
 
       const coinChip = props.makeIconValueChip(this, w - padX - 58, topY, 116, 44, 'ico_coin', acct.coins, {
         radius: 20, fontSize: '18px', iconSize: 24,
       });
-      this.layer.add([backBtn, title, coinChip]);
+      this.layer.add([backBtn, titlePill, coinChip]);
 
       // Live Chef Pip Preview Panel
       const prevW = isLandscape ? Math.min(280, w * 0.27) : Math.min(w - padX * 2, 420);

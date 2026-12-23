@@ -84,7 +84,7 @@ export class LauncherScene extends Phaser.Scene {
 
   getContextQuotes(st, evo) {
     const list = [`Ayo berevolusi ke Lv.3!`, `Aku ${evo.name}, siap berlatih!`];
-    if (st.dueCount > 0) list.unshift(`Ada ${st.dueCount} kartu di Dojo!`);
+    if (st.dueCount > 0) list.unshift(`Ada ${st.dueCount} kartu jatuh tempo di Dojo!`);
     if ((st.client.mana || 0) >= 100) list.unshift('⚡ Mana Penuh! Ayo ke Arena!');
     return list;
   }
@@ -143,9 +143,16 @@ export class LauncherScene extends Phaser.Scene {
 
     const shade = this.add.rectangle(w / 2, h / 2, w, h, 0x0f172a, 0.72).setInteractive();
     const cardW = Math.min(580, w - 32);
-    const cardH = Math.min(h - 48, 224 + Math.max(1, slice.length) * 68);
+    const hasPagination = totalPages > 1;
+    const footerH = 64;
+    const pagRowH = hasPagination ? 76 : 0;
+    const itemStep = 70;
+    const headerH = 66;
+    const padBottom = 18;
+    const cardH = Math.min(h - 32, headerH + Math.max(1, slice.length) * itemStep + 14 + pagRowH + footerH + padBottom);
+    const topY = h / 2 - cardH / 2;
     const card = createToonPanel(this, { x: w / 2, y: h / 2, w: cardW, h: cardH, radius: 26 });
-    const title = this.add.text(w / 2, h / 2 - cardH / 2 + 38, '📖 Buku Misi (Pilih Topik)', {
+    const title = this.add.text(w / 2, topY + 36, '📖 Buku Misi (Pilih Topik)', {
       fontFamily: FONTS.display, fontSize: '23px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
     this.modalLayer.add([shade, card, title]);
@@ -160,13 +167,18 @@ export class LauncherScene extends Phaser.Scene {
       return ` • ${c.flashcards}K/${c.multipleChoice}Q`;
     };
 
+    const footerY = h / 2 + cardH / 2 - padBottom - footerH / 2;
+    const listBottomLimit = hasPagination ? footerY - 76 - 44 : footerY - 44;
+    const availListH = Math.max(64, listBottomLimit - (topY + headerH));
+    const effStep = slice.length > 1 ? Math.min(itemStep, Math.floor(availListH / slice.length)) : itemStep;
+
     slice.forEach((d, idx) => {
       const sel = d.id === gameStore.state.selectedDeckId;
-      const by = h / 2 - cardH / 2 + 96 + idx * 68;
+      const by = topY + headerH + 32 + idx * effStep;
       const maxTitle = cardW < 460 ? 22 : 30;
       const shortTitle = d.title.length > maxTitle ? `${d.title.slice(0, maxTitle - 1).trimEnd()}…` : d.title;
       const btn = createGlossyButton(this, {
-        x: w / 2, y: by, w: cardW - 48, h: 60,
+        x: w / 2, y: by, w: cardW - 48, h: 64,
         color: sel ? 'green' : 'blue',
         label: `${sel ? '✓ ' : ''}${shortTitle}${deckBadge(d)}`,
         fontSize: cardW < 460 ? 14 : 15,
@@ -181,9 +193,8 @@ export class LauncherScene extends Phaser.Scene {
       this.modalLayer.add(btn);
     });
 
-    const footerY = h / 2 + cardH / 2 - 44;
     const reloadBtn = createGlossyButton(this, {
-      x: w / 2 - Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(220, Math.floor((cardW - 60) / 2)), h: 60,
+      x: w / 2 - Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(220, Math.floor((cardW - 60) / 2)), h: 64,
       color: 'yellow', label: '🔄 Muat Ulang', fontSize: 15,
       onClick: async () => {
         this._activeModal = null;
@@ -192,7 +203,7 @@ export class LauncherScene extends Phaser.Scene {
       },
     });
     const closeBtn = createGlossyButton(this, {
-      x: w / 2 + Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(190, Math.floor((cardW - 60) / 2)), h: 60,
+      x: w / 2 + Math.min(130, Math.floor(cardW * 0.24)), y: footerY, w: Math.min(190, Math.floor((cardW - 60) / 2)), h: 64,
       color: 'grey', label: 'Tutup', fontSize: 16,
       onClick: () => {
         this._activeModal = null;
@@ -201,10 +212,10 @@ export class LauncherScene extends Phaser.Scene {
     });
     this.modalLayer.add([reloadBtn, closeBtn]);
 
-    if (totalPages > 1) {
-      const py = footerY - 58;
+    if (hasPagination) {
+      const py = footerY - 76;
       const prevBtn = createGlossyButton(this, {
-        x: w / 2 - 110, y: py, w: 96, h: 48, color: 'grey', label: '←', fontSize: 18,
+        x: w / 2 - 110, y: py, w: 96, h: 64, color: 'grey', label: '←', fontSize: 20,
         disabled: this.deckModalPage <= 0,
         onClick: () => { this.deckModalPage -= 1; this.openDeckModal(); },
       });
@@ -212,12 +223,10 @@ export class LauncherScene extends Phaser.Scene {
         fontFamily: FONTS.display, fontSize: '16px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
       }).setOrigin(0.5);
       const nextBtn = createGlossyButton(this, {
-        x: w / 2 + 110, y: py, w: 96, h: 48, color: 'grey', label: '→', fontSize: 18,
+        x: w / 2 + 110, y: py, w: 96, h: 64, color: 'grey', label: '→', fontSize: 20,
         disabled: this.deckModalPage >= totalPages - 1,
         onClick: () => { this.deckModalPage += 1; this.openDeckModal(); },
       });
-      prevBtn.setSize(96, 48);
-      nextBtn.setSize(96, 48);
       this.modalLayer.add([prevBtn, pLbl, nextBtn]);
     }
 
@@ -281,16 +290,17 @@ export class LauncherScene extends Phaser.Scene {
     const avatar = createPetAvatar(this, {
       x: petX, y: petY, speciesId: st.client.speciesId, exp: st.exp,
       hatId: st.client.equipped?.hat || 'none', auraId: st.client.equipped?.aura || 'aura_none',
-      pose: 'idle', maxSize: isPortrait ? 225 : 285,
+      pose: 'idle', maxSize: isPortrait ? 190 : 250,
     });
-    this.tweens.add({ targets: avatar, y: petY - 11, duration: 1050, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: avatar, y: petY - 10, duration: 1050, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     const quotes = this.getContextQuotes(st, evo);
+    const speechY = Math.max(106, petY - (isPortrait ? 178 : 212));
     const speech = createToonPanel(this, {
-      x: petX, y: petY - (isPortrait ? 162 : 196), w: 290, h: 46, radius: 16, fill: 0xfef08a, strokeWidth: 3,
+      x: petX, y: speechY, w: Math.min(320, w - 36), h: 46, radius: 16, fill: 0xfef08a, strokeWidth: 3,
     });
     const speechTxt = this.add.text(petX, speech.y, quotes[this.quoteIdx % quotes.length], {
-      fontFamily: FONTS.body, fontSize: '14px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+      fontFamily: FONTS.body, fontSize: '13.5px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
 
     avatar.setSize(220, 220).setInteractive({ useHandCursor: true });
@@ -392,10 +402,11 @@ export class LauncherScene extends Phaser.Scene {
     const curDeck = st.decks.find((d) => d.id === st.selectedDeckId);
     const prof = st.deckProfile || { flashcards: 1, multipleChoice: 1, badge: '' };
     const rawDeckTitle = curDeck ? curDeck.title : 'Memuat topik...';
-    const deckTitle = rawDeckTitle.length > 28 ? `${rawDeckTitle.slice(0, 27).trimEnd()}…` : rawDeckTitle;
     const badgeTag = prof.badge && curDeck ? ` [${prof.badge}]` : '';
+    const maxDeckTitle = Math.max(16, (cardW < 540 ? 30 : 42) - badgeTag.length);
+    const deckTitle = rawDeckTitle.length > maxDeckTitle ? `${rawDeckTitle.slice(0, maxDeckTitle - 1).trimEnd()}…` : rawDeckTitle;
     const deckBtn = createGlossyButton(this, {
-      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 ${deckTitle}${badgeTag}`, fontSize: cardW < 540 ? 14 : 15,
+      x: cardX, y: cardY + cardH * 0.02, w: cardW - 60, h: 64, color: 'blue', label: `📖 ${deckTitle}${badgeTag}`, fontSize: cardW < 540 ? 13 : 14,
       onClick: () => this.openDeckModal(),
     });
 
@@ -415,11 +426,12 @@ export class LauncherScene extends Phaser.Scene {
       },
     });
     const selBiome = BIOMES[Math.min(st.selectedBiomeIdx || 0, st.client.unlockedStage || 0)] || BIOMES[0];
+    const unlockedCount = Math.min(6, (st.client.unlockedStage || 0) + 1);
     const mapBtn = createGlossyButton(this, {
       x: cardX + halfW / 2 + 7, y: cardY + cardH * 0.16, w: halfW, h: 72,
       color: hasMc ? 'yellow' : 'grey',
       disabled: !hasMc,
-      label: hasMc ? `🗺️ Peta (${selBiome.idx + 1}/6)` : '🗺️ Belum Ada Soal', fontSize: hasMc ? 19 : 15,
+      label: hasMc ? `🗺️ Peta (${unlockedCount}/6)` : '🗺️ Belum Ada Soal', fontSize: hasMc ? 19 : 15,
       onClick: () => {
         if (!gameAudio.isMuted()) gameAudio.startBgm('normal', 0);
         this.scene.start('WorldMapScene');

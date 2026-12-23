@@ -44,6 +44,15 @@
     return merged;
   }
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function makeEventId() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
     return 'bc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
@@ -95,7 +104,7 @@
           signal: ctrl.signal,
         });
       } catch {
-        throw new Error('Tidak dapat tersambung ke dapur pusat.');
+        throw new Error('Gagal terhubung ke server REST API dapur pusat.');
       }
       if (res.status === 304 && cached && cached.body) {
         return cached.body;
@@ -234,6 +243,7 @@
 
   const api = {
     DEFAULT_BAKING_DECK_ID,
+    escapeHtml,
     getConfig,
     saveConfig,
     normalizeMediaUrl,

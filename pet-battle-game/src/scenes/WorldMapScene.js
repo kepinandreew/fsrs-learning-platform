@@ -82,16 +82,34 @@ export class WorldMapScene extends Phaser.Scene {
       const numTxt = this.add.text(0, -4, isUnlocked ? String(idx + 1) : '🔒', {
         fontFamily: FONTS.display, fontSize: '26px', fontStyle: 'bold', color: '#FFFFFF', stroke: PALETTE.css.toonBrown, strokeThickness: 5,
       }).setOrigin(0.5);
-      const starStr = isUnlocked ? '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars)) : 'Terkunci';
-      const subTxt = this.add.text(0, 48, `${b.name}\n${starStr}`, {
+      const subTxt = this.add.text(0, 48, isUnlocked ? b.name : `${b.name}\nTerkunci`, {
         fontFamily: FONTS.body, fontSize: '13px', fontStyle: 'bold', color: '#FFFFFF',
         stroke: PALETTE.css.toonBrown, strokeThickness: 4, align: 'center',
       }).setOrigin(0.5, 0);
       node.add([circle, numTxt, subTxt]);
 
-      node.setSize(96, 110).setInteractive({ useHandCursor: isUnlocked });
+      if (isUnlocked) {
+        for (let si = 0; si < 3; si++) {
+          const sx = (si - 1) * 20;
+          const sy = 76;
+          const tex = si < stars ? 'star_full' : 'star_empty';
+          if (this.textures.exists(tex)) {
+            node.add(this.add.image(sx, sy, tex).setDisplaySize(18, 18));
+          } else {
+            node.add(this.add.text(sx, sy, si < stars ? '★' : '☆', {
+              fontFamily: FONTS.display, fontSize: '15px', color: si < stars ? '#FACC15' : '#CBD5E1',
+              stroke: PALETTE.css.toonBrown, strokeThickness: 3,
+            }).setOrigin(0.5));
+          }
+        }
+      }
+
+      node.setSize(96, 110).setInteractive({ useHandCursor: true });
       node.on('pointerdown', () => {
-        if (!isUnlocked) return;
+        if (!isUnlocked) {
+          this.showLockedNotice(idx, p.x, p.y);
+          return;
+        }
         this.selectedIdx = idx;
         gameStore.patch({ selectedBiomeIdx: idx });
         this.renderMap();
@@ -135,5 +153,22 @@ export class WorldMapScene extends Phaser.Scene {
     });
 
     this.root.add([card, bossImg, infoTxt, goBtn]);
+  }
+
+  showLockedNotice(idx, x, y) {
+    if (!this._alive || !this.root) return;
+    const tip = this.add.text(Math.max(115, Math.min(this.scale.width - 115, x)), Math.max(96, y - 58),
+      `🔒 Menang di Stage ${idx} dulu!`, {
+        fontFamily: FONTS.body, fontSize: '14px', fontStyle: 'bold', color: '#FEF08A',
+        backgroundColor: '#1E293B', padding: { x: 10, y: 5 },
+      }).setOrigin(0.5).setDepth(60);
+    this.tweens.add({
+      targets: tip,
+      y: tip.y - 22,
+      alpha: 0,
+      duration: 1100,
+      ease: 'Cubic.easeOut',
+      onComplete: () => tip.destroy(),
+    });
   }
 }
