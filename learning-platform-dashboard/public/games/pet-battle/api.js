@@ -2,7 +2,7 @@
   const STORAGE_CFG = 'pet_battle_api_cfg_v2';
   const BAKING_DECK_ID = '00000000-0000-4000-8000-000000000005';
   const DEFAULT_CLOUD_URL = 'https://fsrs-learning-platform.vercel.app';
-  const DEFAULT_API_KEY = 'lp_live_demo_pet_battle_sd_2026_secret_key';
+  const DEFAULT_API_KEY = 'lp_live_demo_pet_battle_sd_2026_client_key';
 
   const preloadedImages = new Map();
   const preloadedAudio = new Map();

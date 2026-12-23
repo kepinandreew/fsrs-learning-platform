@@ -184,11 +184,17 @@ describe('Code Review Regression Suite (#1 - #7)', () => {
     expect(bundle).not.toContain('const u="./"');
   });
 
-  it('#9 OpenAPI docs and Dashboard AppsPage consistently use publishable client_key naming', () => {
+  it('#9 OpenAPI docs, Dashboard AppsPage, and game client defaults consistently use publishable client_key naming', () => {
     const openapi = readRepo('learning-platform-backend/src/docs/openapi.ts');
     const appsPage = readRepo('learning-platform-dashboard/src/pages/AppsPage.tsx');
+    const pbApi = readRepo('learning-platform-dashboard/public/games/pet-battle/api.js');
+    const bcApi = readRepo('learning-platform-dashboard/public/games/baking-chef/src/services/api.js');
     expect(openapi).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
     expect(openapi).not.toContain('secret_key');
     expect(appsPage).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
+    expect(pbApi).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
+    expect(pbApi).not.toContain('secret_key');
+    expect(bcApi).toContain('lp_live_demo_pet_battle_sd_2026_client_key');
+    expect(bcApi).not.toContain('secret_key');
   });
 });

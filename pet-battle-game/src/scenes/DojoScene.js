@@ -177,11 +177,16 @@ export class DojoScene extends Phaser.Scene {
     });
 
     const manaW = isPortrait ? 136 : Math.min(240, Math.floor(w * 0.22));
-    const stepW = isPortrait ? w - 322 : Math.min(480, w - manaW - 190);
+    const stepW = isPortrait ? w - 322 : Math.min(580, w - manaW - 190);
     const stepX = isPortrait ? Math.round((154 + (w - 158)) / 2) : Math.round((158 + (w - 26 - manaW)) / 2);
     const stepCard = createToonPanel(this, { x: stepX, y: 44, w: stepW, h: 58, radius: 18 });
-    const stepTxt = this.add.text(stepX, 30, `Dojo Flashcard • Kartu ${this.index + 1} / ${this.queue.length}${card._retried ? ' (Ulang)' : ''}`, {
-      fontFamily: FONTS.display, fontSize: isPortrait ? '15px' : '18px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
+    const pendingCount = Number(st.dueCount) || 0;
+    const retryTag = card._retried ? ' (Ulang)' : '';
+    const stepLabel = isPortrait
+      ? `Perlu Diulas: ${pendingCount} • Kartu ${this.index + 1}/${this.queue.length}${retryTag}`
+      : `Dojo Flashcard • Perlu Diulas: ${pendingCount} • Kartu ${this.index + 1} / ${this.queue.length}${retryTag}`;
+    const stepTxt = this.add.text(stepX, 30, stepLabel, {
+      fontFamily: FONTS.display, fontSize: isPortrait ? '14px' : '17px', fontStyle: 'bold', color: PALETTE.css.toonBrown,
     }).setOrigin(0.5);
     const stepBar = createProgressBar(this, {
       x: stepX, y: 55, w: stepW - 36, h: 14, fillHex: PALETTE.candyGreen,
